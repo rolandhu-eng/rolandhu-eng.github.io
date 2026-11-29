@@ -108,7 +108,9 @@ const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
     <section class={`relative w-full ${heroSize === 'compact' ? 'h-[30vh] min-h-[260px]' : 'h-[50vh] min-h-[400px]'} flex items-center overflow-hidden border-b border-slate-200 dark:border-slate-800`}>
       {isVideo ? (
         <video class={`absolute inset-0 w-full h-full object-cover ${HERO_POSITION[heroPosition]}`} autoplay loop muted playsinline aria-label={`${title} project`}>
-          <source src={heroMedia} type="video/mp4" />
+          {/* WebM first; the .mp4 beside it is the fallback for older Safari. */}
+          <source src={heroMedia} type="video/webm" />
+          <source src={heroMedia?.replace(/\.webm$/, '.mp4')} type="video/mp4" />
         </video>
       ) : (
         <img src={heroMedia} alt={`${title} project`} class={`absolute inset-0 w-full h-full object-cover ${HERO_POSITION[heroPosition]}`} />
