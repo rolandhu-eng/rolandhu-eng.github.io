@@ -1,5 +1,9 @@
 ---
-// SubpageNav.astro
+// SubpageNav.astro — the pages of a multi-page project, as a numbered list on
+// a thin rail. The current page is marked on the rail; its sections hang off
+// it on a nested rail.
+import TocLinks from './TocLinks.astro';
+
 interface TocItem {
   id: string;
   label: string;
@@ -16,64 +20,46 @@ interface Props {
   items: SubpageItem[];
   activePageId?: string;
   toc?: TocItem[];
-  depth?: number;
 }
 
-const { items, activePageId, toc = [], depth = 0 } = Astro.props;
+const { items, activePageId, toc = [] } = Astro.props;
 
-const isActiveBranch = (page: SubpageItem): boolean => {
-  if (page.id === activePageId) return true;
-  return !!page.children?.some((child) => isActiveBranch(child));
+const isActiveBranch = (page: SubpageItem): boolean =>
+  page.id === activePageId || !!page.children?.some(isActiveBranch);
+
+// Labels arrive as "5. Control"; the number gets its own column.
+const split = (label: string) => {
+  const m = label.match(/^(\d+)\.\s*(.*)$/);
+  return m ? { num: m[1], name: m[2] } : { num: '', name: label };
 };
 
-const TOC_ACTIVE_CLASSES   = "bg-blue-100/70 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 font-medium";
-const TOC_INACTIVE_CLASSES = "text-stone-500 dark:text-slate-500 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-300";
+const ROW      = '-ml-px flex items-baseline gap-3 border-l-2 py-1.5 pl-4 text-sm leading-snug no-underline transition-colors';
+const ACTIVE   = 'border-slate-900 dark:border-white text-slate-900 dark:text-white font-semibold';
+const INACTIVE = 'border-transparent text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-slate-200';
 ---
 
-<nav class="relative flex flex-col gap-0.5">
+<nav class="flex flex-col border-l border-slate-200 dark:border-slate-800">
   {items.map((page) => {
-    const isActive    = page.id === activePageId;
-    const isBranch    = isActiveBranch(page);
-    const isAnyActive = isActive || isBranch;
-
-    const linkActive   = "bg-blue-100/70 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300";
-    const linkInactive = "text-stone-500 dark:text-slate-400 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-200";
-    const linkClass    = `rounded-lg px-3.5 py-2 font-mono text-[13px] leading-snug transition-colors duration-150 block ${isAnyActive ? linkActive : linkInactive} ${isActive ? 'font-medium' : ''}`;
+    const isActive = page.id === activePageId;
+    const { num, name } = split(page.label);
 
     return (
-      <div class="relative flex flex-col">
-
-        <a href={page.href} class={linkClass}>
-          {page.label}
+      <>
+        <a href={page.href} aria-current={isActive ? 'page' : undefined} class={`${ROW} ${isActive ? ACTIVE : INACTIVE}`}>
+          <span class={`w-3 shrink-0 font-mono text-xs tabular-nums ${isActive ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 dark:text-slate-500'}`}>{num}</span>
+          <span>{name}</span>
         </a>
 
-        {page.children && isBranch && (
-          <div class="relative ml-3 pl-3 flex flex-col gap-0.5 mt-0.5 mb-1 border-l border-stone-300/50 dark:border-slate-700/60">
-            <Astro.self
-              items={page.children}
-              activePageId={activePageId}
-              toc={toc}
-              depth={depth + 1}
-            />
+        {page.children && isActiveBranch(page) && (
+          <div class="ml-7">
+            <Astro.self items={page.children} activePageId={activePageId} toc={toc} />
           </div>
         )}
 
         {isActive && toc.length > 0 && (
-          <div class="relative ml-3 pl-3 flex flex-col gap-0.5 mt-0.5 mb-2 border-l border-stone-300/50 dark:border-slate-700/60 xl:hidden">
-            {toc.map((item) => (
-              <a
-                href={`#${item.id}`}
-                class={`toc-link rounded-md px-3 py-1.5 font-mono text-[11px] leading-snug transition-colors duration-150 block ${TOC_INACTIVE_CLASSES}`}
-                data-active-classes={TOC_ACTIVE_CLASSES}
-                data-inactive-classes={TOC_INACTIVE_CLASSES}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+          <TocLinks items={toc} size="xs" class="ml-[2.75rem] mt-1 mb-2" />
         )}
-
-      </div>
+      </>
     );
   })}
 </nav>

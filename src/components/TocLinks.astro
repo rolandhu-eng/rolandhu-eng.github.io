@@ -1,0 +1,33 @@
+---
+// TocLinks.astro — a page's sections as a thin rail; the section in view is
+// marked by the scroll-spy script in ProjectLayout via the data-*-classes.
+interface TocItem {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  items: TocItem[];
+  size?: 'sm' | 'xs';
+  class?: string;
+}
+
+const { items, size = 'sm', class: extra = '' } = Astro.props;
+
+const ACTIVE   = 'border-blue-600 dark:border-blue-400 text-blue-700 dark:text-blue-300';
+const INACTIVE = 'border-transparent text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-slate-200';
+const text = size === 'sm' ? 'text-sm py-1.5 pl-4' : 'text-[13px] py-1 pl-3';
+---
+
+<nav class={`flex flex-col border-l border-slate-200 dark:border-slate-800 ${extra}`}>
+  {items.map((item) => (
+    <a
+      href={`#${item.id}`}
+      class={`toc-link -ml-px block border-l-2 leading-snug no-underline transition-colors ${text} ${INACTIVE}`}
+      data-active-classes={ACTIVE}
+      data-inactive-classes={INACTIVE}
+    >
+      {item.label}
+    </a>
+  ))}
+</nav>

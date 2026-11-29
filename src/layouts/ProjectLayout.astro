@@ -1,6 +1,8 @@
 ---
 import Layout from './Layout.astro';
 import SubpageNav from '../components/SubpageNav.astro';
+import PagerNav from '../components/PagerNav.astro';
+import TocLinks from '../components/TocLinks.astro';
 
 
 interface TocItem {
@@ -74,7 +76,7 @@ const {
   subpages,
   activePageId,
   showHero = true,
-  sidebarTitle = "On This Page",
+  sidebarTitle = "On this page",
   projectName,
   statusLabel = "Project Documentation",
   statusDot = false,
@@ -86,7 +88,7 @@ const hasSubpages = subpages && subpages.length > 0;
 // Build a flattened ordered list of pages (top-level then children) to compute linear prev/next
 const flattenPages = () => {
   if (!subpages) return [];
-  const list: Array<{ id: string; label: string; href: string }> = [];
+  const list: SubpageItem[] = [];
   subpages.forEach((p) => {
     list.push({ id: p.id, label: p.label, href: p.href });
     if (p.children) {
@@ -98,8 +100,6 @@ const flattenPages = () => {
 
 const flatPages = flattenPages();
 const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
-const prevPage = currentIndex > 0 ? flatPages[currentIndex - 1] : undefined;
-const nextPage = (currentIndex !== -1 && currentIndex < flatPages.length - 1) ? flatPages[currentIndex + 1] : undefined;
 ---
 
 <Layout title={`${title} | Roland Hu`} description={description} image={ogImage} wide>
@@ -151,29 +151,18 @@ const nextPage = (currentIndex !== -1 && currentIndex < flatPages.length - 1) ? 
   )}
 
   <!-- MAIN SECTION -->
-  <main class={`max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-grow lg:grid ${hasSubpages ? 'lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_200px]' : 'lg:grid-cols-[200px_minmax(0,1fr)]'} lg:gap-12 items-start ${!showHero ? 'mt-6' : ''}`}>
+  <main class={`max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-grow lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 items-start ${!showHero ? 'mt-6' : ''}`}>
     
     <!-- ProjectLayout.astro sidebar -->
-    <aside class="hidden lg:block sticky top-28 self-start w-full">
-      <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400 dark:text-slate-600 mb-4 px-1">
+    <aside class="hidden lg:block sticky top-28 self-start w-full max-h-[calc(100vh-8rem)] overflow-y-auto pb-4">
+      <p class="text-sm font-semibold text-slate-900 dark:text-white mb-3">
         {sidebarTitle}
       </p>
 
       {hasSubpages ? (
         <SubpageNav items={subpages!} activePageId={activePageId} toc={toc} />
       ) : (
-        <nav class="relative flex flex-col gap-0.5">
-          {toc.map((item) => (
-            <a
-              href={`#${item.id}`}
-              class="toc-link rounded-lg px-3.5 py-2 font-mono text-[13px] leading-snug text-stone-500 dark:text-slate-400 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-200 transition-colors duration-150 block"
-              data-active-classes="bg-blue-100/70 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 font-medium"
-              data-inactive-classes="text-stone-500 dark:text-slate-400 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-200"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        <TocLinks items={toc} />
       )}
     </aside>
 
@@ -183,34 +172,16 @@ const nextPage = (currentIndex !== -1 && currentIndex < flatPages.length - 1) ? 
           this there is no in-page navigation at all on narrow screens. */}
       {(toc.length > 0 || hasSubpages) && (
         <details class="lg:hidden group rounded-lg border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/40 -mb-8">
-          <summary class="list-none flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none font-mono text-xs uppercase tracking-widest text-stone-500 dark:text-slate-400">
+          <summary class="list-none flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-slate-900 dark:text-white">
             {sidebarTitle}
             <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </summary>
-          <div class="px-2 pb-3 border-t border-slate-200 dark:border-slate-800 pt-2">
-            {hasSubpages && (
-              <div class="flex flex-col gap-0.5 mb-2">
-                {subpages!.map((page) => (
-                  <a href={page.href}
-                     class={`rounded-md px-3 py-2 font-mono text-[13px] no-underline block ${page.id === activePageId
-                       ? 'bg-blue-100/70 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 font-medium'
-                       : 'text-stone-500 dark:text-slate-400'}`}>
-                    {page.label}
-                  </a>
-                ))}
-              </div>
-            )}
-            {toc.length > 0 && (
-              <div class={`flex flex-col gap-0.5 ${hasSubpages ? 'ml-3 pl-3 border-l border-stone-300/50 dark:border-slate-700/60' : ''}`}>
-                {toc.map((item) => (
-                  <a href={`#${item.id}`} class="rounded-md px-3 py-1.5 font-mono text-[11px] text-stone-500 dark:text-slate-400 no-underline block">
-                    {item.label}
-                  </a>
-                ))}
-              </div>
-            )}
+          <div class="px-4 pb-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+            {hasSubpages
+              ? <SubpageNav items={subpages!} activePageId={activePageId} toc={toc} />
+              : <TocLinks items={toc} />}
           </div>
         </details>
       )}
@@ -232,37 +203,9 @@ const nextPage = (currentIndex !== -1 && currentIndex < flatPages.length - 1) ? 
 
       <slot />
 
-      <div class="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-6">
-        {hasSubpages && (prevPage || nextPage) && (
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {prevPage ? (
-              <a 
-                href={prevPage.href} 
-                class="flex flex-col p-4 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 bg-white dark:bg-slate-900/40 transition-colors no-underline group"
-              >
-                <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  ← Previous
-                </span>
-                <span class="text-sm font-medium text-slate-900 dark:text-white">
-                  {prevPage.label}
-                </span>
-              </a>
-            ) : <div class="hidden sm:block"></div>}
-
-            {nextPage && (
-              <a 
-                href={nextPage.href} 
-                class="flex flex-col p-4 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 bg-white dark:bg-slate-900/40 transition-colors no-underline text-right group sm:col-start-2"
-              >
-                <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  Next →
-                </span>
-                <span class="text-sm font-medium text-slate-900 dark:text-white">
-                  {nextPage.label}
-                </span>
-              </a>
-            )}
-          </div>
+      <div class="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-8">
+        {hasSubpages && currentIndex !== -1 && flatPages.length > 1 && (
+          <PagerNav pages={flatPages} currentIndex={currentIndex} />
         )}
 
         <div>
@@ -273,27 +216,6 @@ const nextPage = (currentIndex !== -1 && currentIndex < flatPages.length - 1) ? 
       </div>
     </div>
 
-    {/* Right rail, wide screens only: this page's sections. On multi-page projects
-        the left rail lists the pages, so the two never repeat each other. */}
-    {hasSubpages && toc.length > 0 && (
-      <aside class="hidden xl:block sticky top-28 self-start w-full">
-        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400 dark:text-slate-600 mb-4 px-1">
-          On this page
-        </p>
-        <nav class="relative flex flex-col gap-0.5 border-l border-stone-300/50 dark:border-slate-700/60 pl-2">
-          {toc.map((item) => (
-            <a
-              href={`#${item.id}`}
-              class="toc-link rounded-md px-3 py-1.5 font-mono text-[11px] leading-snug transition-colors duration-150 block text-stone-500 dark:text-slate-400 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-200"
-              data-active-classes="bg-blue-100/70 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 font-medium"
-              data-inactive-classes="text-stone-500 dark:text-slate-400 bg-transparent hover:bg-stone-150/60 dark:hover:bg-white/[0.05] hover:text-stone-800 dark:hover:text-slate-200"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </aside>
-    )}
   </main>
   
 <script>

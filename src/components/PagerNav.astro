@@ -1,0 +1,55 @@
+---
+// PagerNav.astro — previous/next links at the bottom of a multi-page project.
+interface PageItem {
+  id: string;
+  label: string;
+  href: string;
+}
+
+interface Props {
+  pages: PageItem[];
+  currentIndex: number;
+}
+
+const { pages, currentIndex } = Astro.props;
+
+const prev = currentIndex > 0 ? pages[currentIndex - 1] : undefined;
+const next = currentIndex < pages.length - 1 ? pages[currentIndex + 1] : undefined;
+
+// Nav labels arrive as "5. Control"; the number is already in the sidebar.
+const name = (label: string) => label.replace(/^\d+\.\s*/, '');
+
+// Titles sit in the link color so the pair reads as navigation, not body text.
+const card =
+  'group flex items-center gap-4 rounded-lg border border-slate-200 dark:border-slate-800 px-5 py-4 no-underline transition-colors hover:border-blue-600 dark:hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-blue-500/[0.06]';
+const arrow =
+  'w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400 transition-transform';
+const title =
+  'block text-lg font-medium leading-snug text-blue-700 dark:text-blue-400 group-hover:underline underline-offset-4';
+---
+
+<nav aria-label="Project pages" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  {prev && (
+    <a href={prev.href} rel="prev" class={card}>
+      <svg class={`${arrow} group-hover:-translate-x-0.5`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      <span class="min-w-0">
+        <span class="block text-sm text-slate-500 dark:text-slate-400">Previous</span>
+        <span class={title}>{name(prev.label)}</span>
+      </span>
+    </a>
+  )}
+
+  {next && (
+    <a href={next.href} rel="next" class={`${card} justify-end text-right sm:col-start-2`}>
+      <span class="min-w-0">
+        <span class="block text-sm text-slate-500 dark:text-slate-400">Next</span>
+        <span class={title}>{name(next.label)}</span>
+      </span>
+      <svg class={`${arrow} group-hover:translate-x-0.5`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14M12 5l7 7-7 7" />
+      </svg>
+    </a>
+  )}
+</nav>
