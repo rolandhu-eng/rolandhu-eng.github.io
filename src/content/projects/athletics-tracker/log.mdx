@@ -1,0 +1,65 @@
+---
+title: "Build Log"
+order: 8
+navLabel: "Build Log"
+showHero: false
+description: "September to December 2026, in the order it happened, condensed from the project's running log."
+---
+import LogEntries from '../../../components/LogEntries.astro';
+
+The order things actually happened in, condensed from the running log I kept after every work session. The polished write-ups are on the other pages.
+
+{/* AUTHOR: this is the best page for the build photos and clips that don't fit elsewhere. Drop a figure under the month it belongs to. */}
+
+# September 2026
+
+<LogEntries entries={[
+  {"date": "13–15 Sep", "items": ["Planned the project: two shoe units, foot-mounted resets, no outside equipment"]},
+  {"date": "15–16 Sep", "items": ["Built a Raspberry Pi Pico rig for characterising sensors; overnight noise recording", "Calibrated the first accelerometer, gyro scale on a turntable, and gyro alignment", "First walk with a logger; first filter; found that a planted foot still rolls heel to toe"]},
+  {"date": "17–18 Sep", "items": ["Calibrated a second sensor (ISM330DHCX)", "Moved to the XIAO ESP32-S3: SPI sampling on the sensor's interrupt, a run held in memory", "Tested the ESP-NOW radio link and clock sync against a wire"]},
+  {"date": "20–21 Sep", "items": ["Brought up the LSM6DSV320X, with its ±320 g channel, at 1,949 readings a second", "Overnight noise run on it, which exposed two bugs"]},
+  {"date": "23 Sep", "items": ["First shoe box built", "Drop-and-shake test: nothing inside moved"]},
+  {"date": "26 Sep", "items": ["Calibrated the ±320 g channel from a shake session", "Found the gyro had been reading at twice its range setting; recalibrated at a real ±4,000 °/s", "First two-unit recording; the radio clock sync passes"]}
+]} />
+
+# October 2026
+
+<LogEntries entries={[
+  {"date": "1 Oct", "items": ["First session on foot, both shoes: walk, stairs, pogo hops, a jump"]},
+  {"date": "2 Oct", "items": ["Rebuilt the contact detector for jogging and sprint pace", "A slow-motion video showed the jumps reading 18 cm low; found and fixed the cause", "Found the ±16 g shoe clipping on every landing"]},
+  {"date": "3 Oct", "items": ["Measured the hallway properly: 7.02 m. Much of the 'error' had been the reference", "Jogs to a mark 7.72 m away, repeating to 2 cm"]},
+  {"date": "4 Oct", "items": ["Rebuilt the method from the ground up: each stride measured on its own", "First recordings sent from a shoe to the iPhone, identical to the cable", "A full session collected by the phone with nothing pressed", "Chased bursts of garbage readings on the left unit to an interrupt wire that opens under a knock"]},
+  {"date": "5–6 Oct", "items": ["Python and the measuring code put inside the app: it measures by itself", "Seven attempts on the driveway, top speed near 7.9 m/s", "Ground contact time and reactive strength in the app"]},
+  {"date": "10 Oct", "items": ["First runs in spikes, on grass"]},
+  {"date": "12 Oct", "items": ["First session on a hard track in spikes: the left shoe sound to 8.9 m/s, the right shoe's ±16 g sensor overwhelmed", "Started looking at a custom circuit board"]},
+  {"date": "14 Oct", "items": ["Decided to build the pod: one sealed board, the high-impact sensor on both feet"]},
+  {"date": "14–16 Oct", "items": ["Drew the circuit in KiCad, laid it out and routed a first version", "Checked it against the datasheets three times; board shrunk to 18 × 25 mm"]},
+  {"date": "22 Oct", "items": ["XIAO nRF54LM20A development board arrived; toolchain, sensor sampling and Bluetooth steps pass; clocks within 1 µs"]}
+]} />
+
+# November 2026
+
+<LogEntries entries={[
+  {"date": "2–8 Nov", "items": ["Redrew the schematic; changed the charger to the nPM1304; removed the button after an independent review", "Finished placement"]},
+  {"date": "7–9 Nov", "items": ["Routed the board by hand, with a timelapse; final checks: zero unconnected nets, zero errors"]},
+  {"date": "10 Nov", "items": ["Built a scoreboard that grades every recording on seven tests; kept three improvements to the method", "Ordered the boards"]},
+  {"date": "13–17 Nov", "items": ["Planned the reflow; modelled the board in 3D", "Parts arrived; designed the case, three versions, kept the flat one"]},
+  {"date": "18–23 Nov", "items": ["Paste, stencil, baking the parts, screws by the antenna; an assembly guide"]},
+  {"date": "24 Nov", "items": ["Assembled pod 1 and brought it up: no shorts, every chip answering", "Wrote the pod firmware; found and fixed the restart and stuck-writer faults"]},
+  {"date": "25 Nov", "items": ["No more wires: the pod sends its printout and takes updates over Bluetooth", "Built pod 2 in an afternoon; first clock sync between the pods, good to 0.3 ms", "First jumps on two pods"]},
+  {"date": "26 Nov", "items": ["Long jump and vault approaches measured: entry speed, speed kept, step rate, step by step"]},
+  {"date": "27 Nov", "items": ["Both pods closed, nylon screws by the antenna; the dock made", "Firmware updates from the Mac", "Fixed a standing vertical that read half; drop jumps get their contact time"]},
+  {"date": "28 Nov", "items": ["Reviewed every screen of the app against about 30 similar apps, and rebuilt them", "Recordings now timed by the pods' own batch marks; a steadier top speed"]},
+  {"date": "29 Nov", "items": ["Calibrated both pods on the rhombicuboctahedron", "Sleep that only a shake wakes", "The 10-5 test; videos linked from Photos and played with their graphs; each result in four tabs"]}
+]} />
+
+# December 2026
+
+<LogEntries entries={[
+  {"date": "1 Dec", "items": ["First pole vault session on the pods, in spikes: 13 attempts, six filmed", "A vault's takeoff found from its footsteps, with nothing after it counted", "The short approaches checked against video frame by frame", "The start timed from the push off the back foot; a step back counted back", "A steadier battery figure (firmware 1.2.8, 1.2.9); each pod's battery over time in the app", "Videos played as edited in Photos, full screen, zoomed and cropped"]},
+  {"date": "2 Dec", "items": ["The body's speed from the footsteps, checked against my hips tracked on video", "The pods' own height on the shoe and their gyroscope lag applied: the one run-up with marks on the floor within 0.2%", "Pairs of shoes in the app; a start mark gives the takeoff's distance from the box"]},
+  {"date": "3 Dec", "items": ["Second vault session; four run-ups filmed. The right foot's last footsteps went missing", "Traced to the right pod's ±16 g channel misreading around every overload; the ±320 g channel now stands in", "The whole measuring reviewed part by part against published work"]},
+  {"date": "4 Dec", "items": ["Each session finds its own pod heights; labels and Progress per event; poles and grip for the vault", "The foot's path in 2D and 3D, and the pods' shoes drawn into the videos", "Drawing the shoes in caught two clips lined up a step out, and a split stance read as the feet starting level"]},
+  {"date": "5 Dec", "items": ["The right pod's fault found in every session; faster sampling would not help", "A vault's takeoff from one foot; the feet's places checked against each other; an error bar on every result", "The stride onto the takeoff foot read 0.5 m/s fast; the body's path solved from every toe-off and footstep brings it to about 0.1 m/s"]},
+  {"date": "6 Dec", "items": ["A vault headlined by its entry speed; the hips slow after the plant, not before it", "The front shoe rocks back before the first step; places now count from where it stood settled, moving vault takeoffs 8–16 cm from the box", "The foot's path in 3D in the app", "The measuring found not to need the foot's heading", "Legs modelled from the feet, checked on a side-on video: knees within about 10 cm"]}
+]} />

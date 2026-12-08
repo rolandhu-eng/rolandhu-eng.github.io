@@ -36,6 +36,11 @@ interface Props {
   dateRange: string;
   tags: string[];
   heroMedia?: string;
+  /** Transparent cutout shown on the right of the hero, over a plain dark backdrop. */
+  heroCutout?: string;
+  /** Muted loop framed on the right of the hero (.webm, with an .mp4 beside it). */
+  heroVideo?: string;
+  heroPoster?: string;
   isVideo?: boolean;
   /** Social/link-preview image for this page. */
   ogImage?: string;
@@ -68,6 +73,9 @@ const {
   dateRange, 
   tags, 
   heroMedia,
+  heroCutout,
+  heroVideo,
+  heroPoster,
   isVideo = false,
   ogImage,
   heroPosition = 'center',
@@ -105,8 +113,18 @@ const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
 <Layout title={`${title} | Roland Hu`} description={description} image={ogImage} wide>
   <!-- HERO -->
   {showHero && (
-    <section class={`relative w-full ${heroSize === 'compact' ? 'h-[30vh] min-h-[260px]' : 'h-[50vh] min-h-[400px]'} flex items-center overflow-hidden border-b border-slate-200 dark:border-slate-800`}>
-      {isVideo ? (
+    <section class={`relative w-full ${heroVideo ? '' : heroSize === 'compact' ? 'h-[30vh] min-h-[260px]' : 'h-[50vh] min-h-[400px]'} flex items-center overflow-hidden border-b border-slate-200 dark:border-slate-800 ${heroCutout || heroVideo ? 'bg-slate-950' : ''}`}>
+      {heroVideo ? (
+        /* The loop's own colours, blurred far out, as the backdrop. */
+        heroPoster && <img src={heroPoster} alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-30" />
+      ) : heroCutout ? (
+        <>
+          {/* Soft light behind the subject, so the cutout doesn't sit on flat black. */}
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_45%_75%_at_78%_55%,rgba(148,163,184,0.28),transparent_70%)]"></div>
+          {/* Flush right: the cutout's right edge is where the photo was cropped. Faded where it would sit under the title. */}
+          <img src={heroCutout} alt={`${title} project`} class="absolute right-0 top-1/2 -translate-y-1/2 h-[108%] w-auto max-w-none z-10 opacity-25 xl:opacity-100 drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" />
+        </>
+      ) : isVideo ? (
         <video class={`absolute inset-0 w-full h-full object-cover ${HERO_POSITION[heroPosition]}`} autoplay loop muted playsinline aria-label={`${title} project`}>
           {/* WebM first; the .mp4 beside it is the fallback for older Safari. */}
           <source src={heroMedia} type="video/webm" />
@@ -116,10 +134,17 @@ const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
         <img src={heroMedia} alt={`${title} project`} class={`absolute inset-0 w-full h-full object-cover ${HERO_POSITION[heroPosition]}`} />
       )}
 
-      <div class="absolute inset-0 bg-slate-950/50 dark:bg-slate-950/60 z-10"></div>
-      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/50 to-transparent z-10"></div>
+      {!heroCutout && !heroVideo && (
+        <>
+          <div class="absolute inset-0 bg-slate-950/50 dark:bg-slate-950/60 z-10"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/50 to-transparent z-10"></div>
+        </>
+      )}
 
-      <div class="relative z-20 max-w-5xl w-full mx-auto px-4 py-12 flex flex-col justify-end h-full">
+      <div class={heroVideo
+        ? 'relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-8 lg:gap-12 items-center'
+        : 'relative z-20 max-w-5xl w-full mx-auto px-4 py-12 flex flex-col justify-end h-full'}>
+        <div>
         <a class="font-mono text-xs text-blue-200 hover:text-white dark:text-blue-300 dark:hover:text-white no-underline mb-6 inline-block" href="/projects">
           ← Back to Projects
         </a>
@@ -148,6 +173,22 @@ const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
             </span>
           ))}
         </div>
+        </div>
+        {heroVideo && (
+          <div class="relative">
+            <video data-hero-video class="block w-full aspect-[1080/760] rounded-xl ring-1 ring-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] bg-slate-900" autoplay loop muted playsinline preload="auto" poster={heroPoster} aria-label={`${title}: a pole vault slowed down, with the pods' speed drawn over it`}>
+              {/* MP4 first: Safari stalls looping VP9 WebM; everything else plays either. */}
+              <source src={heroVideo.replace(/\.webm$/, '.mp4')} type="video/mp4" />
+              <source src={heroVideo} type="video/webm" />
+            </video>
+            <script is:inline>
+              (() => {
+                const v = document.currentScript.previousElementSibling;
+                if (v && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+              })();
+            </script>
+          </div>
+        )}
       </div>
     </section>
   )}

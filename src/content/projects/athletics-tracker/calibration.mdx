@@ -1,0 +1,117 @@
+---
+title: "Calibration"
+order: 3
+navLabel: "Calibration"
+showHero: false
+description: "How every sensor was characterised before its data was trusted: noise, offset, scale, alignment and timing, a fault in one sensor, and the pods' height on the shoe."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+
+A cheap motion sensor's errors are small, but in this project they compound. A 1% error in the accelerometer's scale becomes about 1.2% of distance, and a 1° error in which way is "down" behaves like a constant push of 17 mg. So every sensor was characterised before any of its data was trusted: how noisy it is, how its zero drifts, whether it reads high or low on each axis, and whether its gyroscope and accelerometer line up. The corrections are then applied to every recording. Each pod stores its own calibration and hands it to the phone, so a result is always measured with the right sensor's numbers.
+
+# Noise and Drift
+
+Each October sensor was left perfectly still overnight. An Allan deviation analysis separates its error into white noise, which averages away, and slow bias wander, which doesn't. Those numbers set how much the method trusts each sensor, instead of guesses. On the first sensor the gyro noise was 2.2–3.0 mdps at 1 s, and its bias instability was 2.4–4.9 °/h.
+
+<figure class="not-prose my-6">
+  <img src="/assets/athletics-tracker/allan-dsv.webp" alt="Allan deviation of the takeoff-foot sensor's accelerometer, gyroscope and 320 g channel from an overnight still recording" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="595" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Allan deviation of the October takeoff-foot sensor from a 9.45 h overnight recording: accelerometer, gyroscope and the ±320 g channel.</figcaption>
+</figure>
+
+Every run also begins with two seconds standing still, which measures that day's gyro zero for that run.
+
+# Accelerometer
+
+At rest an accelerometer should read exactly 1 g, whichever way it points. Holding the sensor still in many orientations and fitting an offset and scale for each axis, so the measured gravity comes out the same size in all of them, corrects both.
+
+For the pods I printed a **rhombicuboctahedron** cradle: a solid with 26 flat faces, pointing in 26 directions spread evenly around a sphere. The cradle opens, the pod is taped flat inside it, and resting the cradle on each face in turn gives 26 orientations, each the same every time.
+
+The fit is scaled to local gravity in Glenview, 9.803 m/s².
+
+<div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-2xl">
+  <figure class="m-0"><img src="/assets/athletics-tracker/cal-cradle-closed.webp" alt="The closed black 3D-printed rhombicuboctahedron resting on one face on a cutting mat" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1900" height="1900" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The cradle closed, resting on one of its 26 faces.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/cal-cradle-open.webp" alt="One half of the rhombicuboctahedron opened, with a pod taped flat inside it with yellow Kapton tape" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Opened, with a pod taped inside.</figcaption></figure>
+</div>
+
+<figure class="not-prose my-6">
+  <img src="/assets/athletics-tracker/pod-accel-cal.webp" alt="Left: 26 dots on a sphere showing the directions of gravity measured. Right: each point's error from 1 g before calibration, up to 9 mg, and after, all within 0.3 mg" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1800" height="780" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The left pod's accelerometer fit. Left: the 26 directions gravity was measured in. Right: each point's error from 1 g, 4.7 mg rms before calibration (orange) and 0.14 mg after (blue).</figcaption>
+</figure>
+
+The October units were calibrated the same way from 43 hand-held orientations, which cut their typical error in gravity from 18 mg to 1.4 mg.
+
+# Gyroscope
+
+**Scale.** Counted full turns on a turntable, 10 turns a run, both directions, on all three axes. A gyro that reads 1% high turns 360° into 363.6°, which shows up as the measured path curving.
+
+**Alignment.** The gyroscope and accelerometer are separate parts of the chip, and their axes don't line up perfectly. Tipping the sensor from face to face and comparing how far the gyro says it turned with how far gravity moved gives the misalignment. On the first October sensor it was 0.97°, and correcting it cut the tilt error on a recording held out of the fit from 1.07° to 0.15°.
+
+**Timing.** The gyroscope's readings arrive slightly later than the accelerometer's. Measured from the ringing after each landing in all 141 pod recordings, it is 0.68 ms on the left pod and 0.72 ms on the right, the same on jumps and runs, and since 2 December it is applied as 0.70 ms for the chip. It sounds tiny, but 0.7 ms lengthens every stride by about 1%.
+
+# The ±320 g Channel
+
+The high-impact channel can't be calibrated against gravity: at 1 g it is too coarse. Its zero comes from **free fall**, when every accelerometer reads zero: short drops of the pod, timed from the recording. Its scale comes from a **shake** session, fitted against the ±16 g channel wherever both read the same motion. Drops alone gave scales 10–12% apart; the shake fixes that.
+
+<figure class="not-prose my-6">
+  <img src="/assets/athletics-tracker/pod-highg-cal.webp" alt="Left: the calibrated 320 g channel plotted against the 16 g channel during a shake, lying along the diagonal. Right: the difference between the two channels against impact size" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="733" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The right pod's ±320 g channel against its ±16 g channel during a shake, after calibration: the points lie along the diagonal (left), and what's left over is small next to the 320 g range (right).</figcaption>
+</figure>
+
+**Checked again on real running.** Wherever both channels read the same motion inside their ranges (2–14 g), the ±320 g channel's gains were fitted again in each of 149 pod recordings from 24 November to 3 December. They sit within about 0.3% of the shake's, and strides close best within about 0.5% of it at landing sizes. A fit per recording moved distances by 0.1% at most and closed no stride better, so the shake's calibration stays.
+
+## A Fault in One Sensor
+
+On 3 December four vault run-ups came back with the right foot's last footsteps missing. The right shoe had recorded every landing cleanly; it was the measuring that dropped them, because two of the right foot's strides in each run no longer closed.
+
+The cause was the right pod's ±16 g channel. Both channels are on one chip, so wherever the ±16 g channel isn't at its limit the two should agree, and on the left pod they do, to 0.1–0.2 g. On the right pod, around every moment an axis hits the 16 g limit, its y axis reads wrong by about 2.5 g, starting a few readings before the limit and lasting about 15 ms in all. It grows with the landing: over 1 g out on 13% of landings under 40 g and 73–86% of those over 80 g. It is in every session since the pod was built, not only 3 December's. What was new that day was a vault run-up, which ends on the mat with no still moment after the last steps to take up a stride that doesn't close.
+
+The code already used the ±320 g channel for readings sitting on the limit. It now uses it from 13 readings before to 16 after each one, on this chip only, a span measured from where the two channels stop disagreeing. With that, the right foot's running strides close within about twice the left's misfit, where they had been ten times worse, every dropped footstep comes back, and distances elsewhere move by 0.15% or less.
+
+<Dropdown title="Would a new board or faster sampling fix it?">
+
+- **Not needed.** With the ±320 g channel standing in, the fault costs nothing measurable.
+- **Faster sampling wouldn't help.** The wrong readings last about 15 ms whatever the rate. Sampling faster would record more of them, fill the 4 MB flash sooner (it holds about six sprints now), and drain the battery.
+- **Most likely that one chip.** The ±16 g channel's limit itself is normal on both pods, and the right pod isn't landing harder. An overload on any axis disturbs that chip's y axis, as if its moving parts hit their stops. Such things vary from chip to chip. A swap test, the pods changed between shoes for a session, would confirm it follows the pod.
+- **For future pods:** a knock test on every board before it's closed, comparing the two channels around each overload, so a sensor like this one is caught before it's used.
+
+</Dropdown>
+
+# The Pods' Height
+
+The planted foot rolls about a point inside the sole, and the pod moves around it at its height above that point ([why it matters](/projects/athletics-tracker/runs)). It is measured from the running itself, from how the pod's speed changes with its turn rate just after each landing: 4.1 cm on the left pod and 4.3 cm on the right, against the October shoes' 6 cm. Using the pods' own heights, with the gyroscope lag, made distances about 1.3% shorter at a sprint, and brought the one filmed run-up with marks on the floor to within 0.2% of them.
+
+Sneakers and spikes gave the same height within 2 mm, although their soles differ by more than a centimetre. So the shoe's model can't give the height, but the running can. The pods do come off after every session, though, and on 3 December the left pod's own running said 5.4 cm. Each session now finds its own height for each foot from its running footsteps, once at least 16 of them say it clearly, and a height can also be typed for a session.
+
+# The Pods' Calibration
+
+<div class="not-prose my-6 overflow-x-auto">
+<table class="w-full text-[12.5px] border-collapse">
+  <thead>
+    <tr class="border-b border-slate-200 dark:border-slate-800 text-left">
+      <th class="py-2 pr-4 font-semibold"></th>
+      <th class="py-2 pr-4 font-semibold">Left pod (dsk-1)</th>
+      <th class="py-2 font-semibold">Right pod (dsk-2)</th>
+    </tr>
+  </thead>
+  <tbody class="text-slate-700 dark:text-slate-300">
+    <tr class="border-b border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">Accelerometer, error in 1 g</td><td class="py-2 pr-4">4.7 → <b>0.14 mg</b> rms</td><td class="py-2">8.8 → <b>0.13 mg</b> rms</td></tr>
+    <tr class="border-b border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">Same, each point predicted from a fit without it</td><td class="py-2 pr-4">0.22 mg</td><td class="py-2">0.20 mg</td></tr>
+    <tr class="border-b border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">Gyro scale, X / Y / Z</td><td class="py-2 pr-4">+0.40 / +0.07 / −0.17%</td><td class="py-2">+0.32 / +0.13 / +0.12%</td></tr>
+    <tr class="border-b border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">Gyro-to-accelerometer misalignment</td><td class="py-2 pr-4">0.43°</td><td class="py-2">0.26°</td></tr>
+    <tr class="border-b border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">±320 g channel</td><td class="py-2 pr-4">zero from 4 free falls, scale from a shake</td><td class="py-2">zero from 10 free falls, scale from a shake</td></tr>
+    <tr><td class="py-2 pr-4">Gyro lag behind accelerometer</td><td class="py-2 pr-4">0.68 ms (0.70 applied)</td><td class="py-2">0.72 ms (0.70 applied)</td></tr>
+    <tr class="border-t border-slate-100 dark:border-slate-900"><td class="py-2 pr-4">Height above the foot's pivot</td><td class="py-2 pr-4">4.1 cm, found again each session</td><td class="py-2">4.3 cm, found again each session</td></tr>
+  </tbody>
+</table>
+</div>
+
+<Dropdown title="Checks on the calibration itself">
+
+- **Held-out points.** Predicting each accelerometer point from a fit made without it gives 0.20–0.22 mg, close to the 0.13–0.14 mg of the full fit, so the fit isn't just memorising its points.
+- **Two runs that didn't fit.** Two of the left pod's twelve Z-axis turn runs were set aside: one was timed at a slightly different sample rate (corrected, it matched the others), and one stopped 13° short.
+- **The tips confirm the turntable.** On the right pod, the alignment fit independently measured the gyro scale to within 0.03% of the turntable.
+- **Repeatable.** Rerunning every fit from its raw recordings writes the same calibration files byte for byte.
+- **The October units:** refitting the accelerometer 1,000 times on resampled points moved the offsets by under 0.6 mg; the gyro axes read 0.8–1.1% high, repeatable to ±0.03%; after every rebuild, a six-face check confirmed the calibration still held (worst face 3.2 mg).
+- **What I learned doing it:** the tips need 3–4 seconds resting on each face. With 1-second rests the code found no tips at all.
+
+</Dropdown>

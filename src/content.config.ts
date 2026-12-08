@@ -23,6 +23,14 @@ const projectsCollection = defineCollection({
     isVideo: z.boolean().default(false),
     /** Object-position for the hero crop. Mapped to a static Tailwind class in ProjectLayout. */
     heroPosition: z.enum(['top', 'center', 'bottom']).default('center'),
+    /** A transparent cutout (subject with its background removed). When set, the hero
+     *  shows it on the right over a plain dark backdrop instead of `cover`. */
+    heroCutout: z.string().optional(),
+    /** A short muted loop (.webm, with an .mp4 of the same name beside it) shown framed on the
+     *  right of the hero, beside the title. Takes the place of `heroCutout` and `cover` there. */
+    heroVideo: z.string().optional(),
+    /** Still frame for `heroVideo`: shown before it plays, and instead of it for reduced motion. */
+    heroPoster: z.string().optional(),
     /** 'compact' shortens the hero banner so content starts above the fold. */
     heroSize: z.enum(['full', 'compact']).default('full'),
     /** Hide from /projects while keeping the page routable. */

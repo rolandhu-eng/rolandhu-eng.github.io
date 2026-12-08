@@ -1,224 +1,199 @@
 ---
-title: "Athletics Tracker"
-description: "A self-contained wearable that measures sprint, long jump, and pole vault data from two shoe-mounted IMUs"
+title: "Veloce"
+description: "Shoe mounted sensors I designed and built to track sprint and jump metrics continuously and accurately, with no lasers, timing gates, or other external references."
 dateRange: "Sep 2026 - Present"
-tags: ["C++", "Python", "Swift", "Sensor Fusion", "PCB Design"]
-cover: "/assets/athletics-tracker/spike-side.webp"
-coverAlt: "A shoe unit laced onto a track spike"
+tags: ["PCB Design", "C/C++", "Python", "Swift", "Sensor Fusion"]
+cover: "/assets/athletics-tracker/hero-vault.webm"
+coverAlt: "A pole vault slowed down: the last two strides into the take-off and the swing up the pole"
+isVideo: true
+ogImage: "/assets/athletics-tracker/spike-pod.webp"
+heroVideo: "/assets/athletics-tracker/hero-vault.webm"
+heroPoster: "/assets/athletics-tracker/hero-vault-poster.webp"
+sidebarTitle: "Contents"
 showHero: true
-statusLabel: "Track Testing"
+statusLabel: "Preseason Testing"
 statusDot: true
 ---
-import Dropdown from '../../components/Dropdown.astro';
+import Table from '../../components/Table.astro';
 
-A pair of small sensors that lace onto my spikes and measure how I run down the runway in pole vault, sprints and long jump: speed, stride length, split times, and how long each foot is on the ground. Nothing is set up around the track. There are no timing gates, cones or cameras, and no GPS. After each run the results appear on my phone.
+# Overview
 
-The goal, by January 2027, is a working system ready to collect a season of my training data and to share with teammates.
+Veloce is a pair of sensors, one laced onto each of my spikes, that measures how I run down the runway in pole vault, sprints and long jump: speed at every step, stride length, split times, how long each foot is on the ground, and how high I jump. Nothing is set up around the track. There are no timing gates, cones, cameras or GPS. A few seconds after each attempt, the result is on my phone.
 
-# How It Works
+<div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
+  <figure class="m-0"><img src="/assets/athletics-tracker/clip-on-shoe.webp" alt="A white 3D-printed clip laced under the laces of a track spike, with no pod in it" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1175" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The clip stays laced into the spike.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/pod-on-shoe.webp" alt="A pod snapped into the clip on top of the laces, its green status light on" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1173" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The pod snaps in, and comes off without unlacing.</figcaption></figure>
+</div>
 
-Each unit contains an IMU, a motion sensor that measures acceleration and rotation. In principle, adding up acceleration gives speed, and adding up speed gives distance. In practice, every tiny sensor error gets added up too: an early test sensor sitting perfectly still "travelled" over a kilometre in 17 seconds.
+I'm a pole vaulter and a long jumper, and the approach decides the jump. Speed at takeoff is one of the most important metrics that determine vault height and long jump distance (including vertical speed) and the rhythm of the last few strides matter greatly. A coach judges that by eye. The measuring systems that do it properly need gates, radar or cameras set up along the runway. I wanted something I could wear at every practice, that measured every attempt without anyone having to set anything up.
 
-The fix comes from the body itself. **A planted foot stops moving for a split second on every step.** That gives a known zero, so the error can be wiped clean each time the foot lands. This is why the sensors go on the feet:
+{/* AUTHOR: put the "why" above in your own words: the moment you wanted this, what you can't see in your own approach, what a coach told you. The idea is in the Aeolus log on 4 August 2026; you could link it: /projects/aeolus/log#august-2026 */}
 
-- **Every stride is measured on its own**, from one foot plant to the next, so an error can't carry over into the rest of the run.
-- **Each stride is checked** against what any real stride on flat ground must do. A stride that fails is flagged rather than trusted.
-- **Both feet are tracked**, so they can check each other, and one foot can fill in a stride the other couldn't measure.
-- **Two seconds standing still** before each run lets each sensor measure its own drift for that run.
+I designed and built every part of it: the circuit board, which I laid out, routed and soldered at home; the firmware on the sensors; the method that turns raw motion into distance and speed; and the iPhone app that collects and measures every attempt at the track.
 
-<Dropdown title="Why an IMU drifts">
+<div class="not-prose my-6 flex flex-wrap justify-center gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">2 pods, one per shoe</span>
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">About 1,900 readings a second</span>
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">Impacts to 320 g</span>
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">6-layer custom board</span>
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">About $26 of parts per board</span>
+  <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">Sep 2026 – present</span>
+</div>
 
-The accelerometer measures specific force: acceleration minus gravity, in the sensor's own frame. To get motion, the gyroscope's rotation rate is integrated to track which way the sensor points, gravity is subtracted, and the remainder is integrated twice. A constant accelerometer bias $b$ becomes a position error of
+---
 
-$$
-\Delta x(t) = \tfrac{1}{2}\,b\,t^2
-$$
+# What It Measures
 
-so 0.01 g of bias is already 14 m of error after 17 s. A tilt error is worse: an error $\delta\theta$ in the estimated "down" leaks $g\,\delta\theta$ of gravity into the horizontal, so 1° behaves like a 17 mg bias. Commercial foot-mounted systems solve this with zero-velocity updates, resetting the speed whenever the foot is planted. This project does the same, but treats each stride as a separate problem instead of running one long filter.
+Every number below was checked against something independent of the tracker: video of the run or a tape measure.
 
-</Dropdown>
+<div class="not-prose grid grid-cols-2 lg:grid-cols-3 gap-3 my-8">
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">±0.075 m/s</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">Vault entry speed, about 1%, against video of seven run-ups. A published video study of repeated approaches was within 0.09 m/s.</div>
+  </div>
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">±0.12 m/s</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">Every stride's speed through the run-up, start to takeoff, on the same seven run-ups.</div>
+  </div>
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">1 ms</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">Average error in step time, landing to landing, over 18 filmed steps. Single steps scatter by half a video frame.</div>
+  </div>
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">2–5 cm</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">Where each footstep landed: 36 footsteps in four filmed run-ups.</div>
+  </div>
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">0.2%</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">Distance on a run-up measured by the runway's marks: 15.65 m against 15.62 m. Published foot-sensor studies read 1–2.5% short.</div>
+  </div>
+  <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+    <div class="font-mono text-2xl font-semibold text-slate-900 dark:text-white">63.2 cm</div>
+    <div class="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">A filmed vertical jump. The video says 63.5 cm.</div>
+  </div>
+</div>
 
-<Dropdown title="How a stride is measured">
+These come from one athlete: seven filmed run-ups at 6.7–7.3 m/s, one taped run-up at speed and one filmed jump. The video reference is phone pose tracking, which isn't perfect either, and the speed checks test the pattern of speeds within a run rather than its overall length, which only the taped run-up checks.
 
-A **stride** is one foot's travel between two moments it is planted, $t_0$ and $t_1$. It is worked out from the raw readings between those two moments alone, and nothing is carried into the next stride. Integration on its own would drift, so each stride is made to satisfy three conditions that hold for any real stride on flat ground:
+For a sprint it gives top speed and where I reached it, every 10 m split, and each step's length and time on the ground. For a vault or long jump approach it gives the speed coming into the takeoff, whether I kept my speed to the board or box, how the rhythm of the last steps changed, and, from the start mark I ran from, how far from the box I took off. For jumps it gives height, ground contact time and reactive strength, the measure of how springy a jump off the ground is. Every distance and speed comes with its own error bar.
 
-1. **Speed.** The foot starts and ends planted: $v(t_0) = v(t_1) = 0$.
-2. **Height.** It returns to the ground it left: $z(t_1) = z(t_0)$.
-3. **Scale.** Over the whole stride, the upward force the sensor felt balances gravity: $\int_{t_0}^{t_1} f_\uparrow\,dt = g\,(t_1 - t_0)$. This one doesn't depend on orientation.
+A published study that checked foot sensors against video at sprint speed used lab sensors costing around \$1,500 each. Each of my pod boards has about \$26 of parts on it.
 
-**Separating tilt error from landing error.** Two things leave a stride with leftover speed at its end, and they need opposite corrections. A *tilt error* leaks gravity sideways for the whole stride, so it changes the distance by about $\tfrac12\,\Delta v\,T$. A *landing error* — the accelerometer hitting its limit, or the impact shaking the sensor faster than it can follow — arrives all at once just before the foot plants, and barely changes the distance. Speed alone can't tell them apart, but height can: a tilt of $\delta\theta$ also tilts the stride's whole path, so a stride of length $L$ ends $L\,\delta\theta$ above or below the floor. The tilt is chosen to bring the height back to zero, and whatever speed error remains is assigned to the landing. That is what lets the ±16 g shoe, which clips on every landing, measure strides almost as well as the ±320 g shoe.
+---
 
-**"Planted" isn't "still".** The sensor sits on the laces, about 6 cm above the part of the sole that's on the ground, and the foot rolls heel to toe while planted. So a planted sensor still moves at $\boldsymbol\omega \times \mathbf r$. The lever $\mathbf r$ is measured from the running itself, by fitting the change in velocity against the change in turn rate just after each landing: 5.8–6.1 cm on both shoes, with no distance reference. Each centimetre is worth 0.2–0.5% of distance.
+# The Core Issue
 
-**Choosing the planted moments.** Candidates come from quiet stretches and from the stillest instant just after each landing stops ringing. Neither is proof: a foot coasting mid-swing reads 1 g and isn't turning either. So candidates are chosen as a **set**, the one whose strides all satisfy the three conditions and agree with their neighbours about which way is up. Each candidate stride gets a misfit score; a real stride scores under 5, and a foot moving at 3 m/s scores in the hundreds. The sums behind each stride are differences of running totals over the whole file, so testing a stride between any two instants is cheap, and the best set is found exactly rather than greedily.
+Each pod contains a motion sensor that measures acceleration and rotation. In principle, adding up acceleration gives speed, and adding up speed gives distance. In practice every tiny error gets added up too. The gravitational acceleration must be subtracted out, so an error in orientation of less than a tenth of a degree quickly ruins the velocity and position. An early test sensor sitting perfectly still on a desk "travelled" over a kilometre in 17 seconds. 
 
-**Two feet.** Both shoes are put on one clock, and the code checks that footfalls alternate and that each foot lands where the other implies. It then fills in only the strides one shoe couldn't measure. A measured stride is never moved.
+This non-trivial issue is the core of position estimation, an issue rockets, robots, aircraft, and anything that must know where it is must solve. One solution is fusing external measurements, like using GPS. Another solution is making the sensor so precise that external references aren't needed, like the hundred thousand dollar optical IMUs on military submarines.
 
-<figure class="not-prose my-4">
-  <img src="/assets/athletics-tracker/hall-jogs-strides.webp" alt="Two jogs down a 7.02 m hallway, both feet: distance at each planted moment with stride lengths labelled, foot speed returning to zero at every planted moment, and impacts" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1035" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Two jogs down the taped 7.02 m hallway, both feet (blue: left, ±320 g; orange: right, ±16 g). Left: distance at each planted moment, with stride lengths. Middle: foot speed, which must return to zero at every tick. Right: impacts, with a planted moment after each one.</figcaption>
-</figure>
+However, my pods must use a \$5 sensor small enough to mount on a foot and work without external references, and be as accurate as laser timing---which is why when I started working on this, no one has developed a product like this for track and field. My fix comes from running itself. **A planted foot stops moving for a split second on every step.** That moment is a known zero, so the error can be wiped clean each time the foot lands, and every stride is measured on its own, from one footstep to the next. That is why the sensors go on the feet and not the hips or wrists: it turns one long measurement that drifts without limit into many short ones that each check themselves. This is a short introduction; the [real solution is a lot more nuanced and complex](athletics-tracker/runs) than this.
 
-**Every stride reports on itself.** Each one is marked trusted or not, with a plain-language reason: it doesn't close, the shoe chattered on the ground, it disagrees with the stride before about which way is up, or the accelerometer was saturated at push-off as well as at landing.
-
-</Dropdown>
-
-<Dropdown title="How the method was validated">
-
-| Check | Result |
-|---|---|
-| A simulated foot with known strides | 12.700 m read as 12.700 m; unaffected by sensor mounting angle, noise, or a 0.5 °/s gyro bias |
-| The ±16 g channel against the ±320 g channel on the same strides | −0.07% mean, 0.62% spread, over 25 strides |
-| All 21 tuning constants halved and doubled | The mean error over the hallway runs moved by 0.5% at most |
-| Each stride's "up" against the accelerometer once the foot has stopped | Agrees to 0.3–0.7° |
-| Recordings never looked at during development | 7.08 m and 7.01 m against a taped 7.02 m |
-| The same code on the iPhone and the Mac | Every input nudged in its 13th significant figure: no planted moment or trust flag may change. Results identical on every attempt compared |
-
-</Dropdown>
-
-# Hardware
-
-Each unit is a Seeed XIAO ESP32-S3 microcontroller, a motion sensor and a small 150 mAh battery in a 3D-printed box, laced onto the shoe. Each weighs under 20 g. The units start recording by themselves when a run begins, at around 1,700 to 2,000 readings a second, and save each attempt as its own file.
-
-The two feet carry different sensors on purpose. The takeoff foot's sensor can read impacts up to 320 g, so even the hardest foot strikes register in full. The other foot's tops out at 16 g, which shows how much a cheaper sensor loses.
-
-<figure class="not-prose my-6 mx-auto max-w-md">
-  <img src="/assets/athletics-tracker/unit-inside.webp" alt="A shoe unit with its lid open: the XIAO ESP32-S3 board, battery and wiring inside the printed box, with the flat antenna stuck inside the lid" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1834" height="2000" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Inside a unit: the XIAO board on top of the sensor, the battery beside it, and the antenna in the lid.</figcaption>
-</figure>
-
-<div class="not-prose grid grid-cols-1 md:grid-cols-[1.385fr_0.82fr] gap-4 my-8">
+<div class="not-prose grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure class="m-0">
-    <img src="/assets/athletics-tracker/spike-side.webp" alt="Side view of a track spike with the shoe unit laced on top of the laces near the toe" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1444" />
-    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A unit laced onto a spike, from the side.</figcaption>
+    <img src="/assets/athletics-tracker/drift-plain.webp" alt="Two graphs against time for a vault run-up, both feet, with no resets: distance climbs to 23 m on the right foot and only 11 m on the left, where the runway's marks put the takeoff at about 15.62 m, and foot speed never returns to zero at the landings, reaching 17 m/s on a planted foot" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A five-step vault run-up on 1 December, its recordings simply added up with no resets: by the takeoff the right foot says 23 m and the left 11 m, and a planted foot is "moving" at up to 17 m/s.</figcaption>
   </figure>
   <figure class="m-0">
-    <img src="/assets/athletics-tracker/spike-top.webp" alt="Top view of the track spike with the shoe unit sitting on the laces" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1639" height="2000" />
-    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">From above: the unit sits on the laces.</figcaption>
+    <img src="/assets/athletics-tracker/drift-measured.webp" alt="The same run-up through the full measuring: each footstep's place climbing steadily to 15.55 m, against about 15.62 m on the runway's marks, and each foot's speed falling to zero at every landing" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The same run-up through the full measuring. The foot's speed is reset to zero at every landing, and the takeoff footstep lands 15.55 m from the start mark, where the runway's marks put it at about 15.62 m.</figcaption>
   </figure>
 </div>
 
-<Dropdown title="Parts and firmware">
+---
 
-| | Takeoff foot | Other foot |
-|---|---|---|
-| Sensor | ST LSM6DSV320X | ST ISM330DHCX |
-| Accelerometer | ±16 g, plus a second ±320 g channel | ±16 g |
-| Gyroscope | ±4,000 °/s | ±4,000 °/s |
-| Sample rate | ~1,950 Hz | ~1,726 Hz |
-| Boxed weight | 19.7 g | 19.1 g |
+# What I Built
 
-<figure class="not-prose my-4">
-  <img src="/assets/athletics-tracker/impact-16g-vs-320g.webp" alt="One hard foot impact recorded by both accelerometer channels: the ±320 g channel shows a true peak of 132 g while the ±16 g channel saturates at 27.8 g" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1233" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Why the takeoff foot has a ±320 g channel. On one hard landing, the ±320 g channel reads the true 132 g peak, while the ±16 g channel saturates on all three axes and reports 27.8 g, losing 79% of the peak.</figcaption>
-</figure>
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 gap-4 my-8">
+  <a href="/projects/athletics-tracker/pod" class="block rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Hardware</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">A custom sensor pod</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">A six-layer, 18 × 25 mm circuit board I designed in KiCad, routed by hand, and assembled at home with a stencil and a hot plate. Then a case to close it in, and a charging dock.</div>
+  </a>
+  <a href="/projects/athletics-tracker/firmware" class="block rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Firmware</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">Sensors that run themselves</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">The pods notice a run starting, record it with the seconds before it, keep their clocks in step with each other by radio, sleep when put away, and take updates over Bluetooth.</div>
+  </a>
+  <a href="/projects/athletics-tracker/runs" class="block rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Measurement</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">From raw motion to speed</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">Calibration of every sensor to a fraction of a percent, the stride-by-stride method, and the jump, drop-jump and approach measurements built on it.</div>
+  </a>
+  <a href="/projects/athletics-tracker/app" class="block rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Software</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">An iPhone app for the track</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">It collects each attempt over Bluetooth, runs the same measuring code as my laptop on the phone, and links each result to its video, playing the two in step.</div>
+  </a>
+</div>
 
-- **Why ±4,000 °/s:** a published sprint foot-tracking study found the foot turns at up to about 2,400 °/s, and a saturated gyro reads low, which looks exactly like a scale error.
-- **Sampling.** The sensor talks to the ESP32-S3 over SPI at 10 MHz and buffers readings in its own FIFO, and an interrupt wakes the processor to drain it. Each reading is timestamped, and the true sample rate is measured from the timestamps rather than assumed. The sensor's clock was 0.03% off its nominal rate.
-- **Recording.** The unit keeps a rolling two-second buffer in RAM, so the start of a run is never cut off. A recording starts when the accelerometer spends enough time above 12 g within one second, and ends 1.5 s after the last running footfall. Each attempt is written to 6.4 MB of on-board flash as one file: raw sensor counts, timestamps, battery and temperature.
-- **Same setup code everywhere.** The calibration rig and the shoe configure each sensor with the same code, because a calibration only holds at the settings it was made at.
-- **Mechanical.** The antenna sits in the lid, and the box has handles the laces pass through. Nothing inside moved in 27 g drop tests.
+<div class="not-prose grid grid-cols-2 sm:grid-cols-4 gap-3 my-6">
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-bare-front.webp" alt="The bare green circuit board, before any parts" class="w-full aspect-square object-cover rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="540" height="580" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The bare board.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-done-front.webp" alt="The circuit board with its parts reflowed" class="w-full aspect-square object-cover rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="518" height="641" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Parts reflowed.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/pod-side.webp" alt="A closed pod seated in its lace clip, side on" class="w-full aspect-square object-cover rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1834" height="1318" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A closed pod.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/dock-pod.webp" alt="A pod seated on the black charging dock" class="w-full aspect-square object-cover rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1900" height="1900" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">On the dock.</figcaption></figure>
+</div>
 
-</Dropdown>
+---
 
-# Calibration
+# Why I Made My Own Board
 
-A cheap IMU's errors are small but they compound, so every sensor was characterized before any of its data was trusted: how noisy it is, how its zero drifts, whether it reads high or low, and whether its axes line up. Afterwards, the corrections are applied to every recording.
+The first proof-of-concept, in October, was two off-the-shelf boards with sensors wired to them by hand, in 3D-printed boxes. It worked, and it is how most of the method was developed. It also failed in ways no software could fix. A hand-soldered wire on one unit opened under the knock of each footstrike, so recordings came back with gaps. The other unit had a cheaper sensor that maxed out on every landing in spikes. Two different sensors on two feet also meant two sets of errors to understand.
 
-<Dropdown title="Noise and drift: Allan deviation">
+So I designed one board that fixes all three: no wires to break, the high-impact sensor on both feet, and a case about the size of a key fob. It took a month from the first schematic to placing the order, including three part-by-part checks of the circuit against the manufacturers' datasheets. I assembled the first board on 24 November. It powered up and every chip answered on the first try. Two faults turned up in the firmware that day: the pod restarted itself every ten seconds, and after its first time on the charger it could never start another recording. Both were traced and fixed. Five days later both pods were closed, calibrated and recording jumps. [How the pod was built](/projects/athletics-tracker/pod).
 
-Each sensor was left perfectly still overnight. Allan deviation splits its error into white noise, which averages away, and slow bias wander, which doesn't. Those numbers set how much the method trusts each sensor, instead of guesses. On the first sensor, the gyro noise was 2.2–3.0 mdps at 1 s, and bias instability was 2.4–4.9 °/h.
+{/* AUTHOR: this is the place for one honest sentence about what was hardest for you personally in this: the first reflow, debugging a board you can't see inside, or deciding to start over on hardware that already worked. */}
 
-<figure class="not-prose my-4">
-  <img src="/assets/athletics-tracker/allan-dsv.webp" alt="Allan deviation of the takeoff-foot sensor's accelerometer, gyroscope and 320 g channel from an overnight still recording" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="595" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Allan deviation of the takeoff-foot sensor from a 9.45 h overnight recording: accelerometer, gyroscope and the ±320 g channel.</figcaption>
-</figure>
+---
 
-</Dropdown>
+# Where It Stands
 
-<Dropdown title="Accelerometer, gyroscope and alignment">
+The pods are in use at preseason training. On 1 and 3 December I wore them for two pole vault sessions in spikes, mostly short approaches with a pole, and filmed ten of the run-ups from the side. Against the video, the pods time each landing and toe-off to within a frame or two (17 ms a frame), place each footstep to within 2–6 cm, and give my top speed to about 0.1 m/s of my hips' speed tracked frame by frame. On the one run-up with marks on the floor, the distance from my start mark to the takeoff came out 15.55 m, where the runway's marks say about 15.62 m, give or take 0.2 m.
 
-- **Accelerometer: offset and scale per axis.** The sensor was held still in 43 orientations, and a fit made the measured gravity the same magnitude in all of them. The typical error in measured gravity fell from 18 mg to **1.4 mg**. Refitting 1,000 times on resampled points moved the offsets by under 0.6 mg. Scale error goes straight into distance (1% of scale is about 1.2% of distance), so this is the calibration everything else rests on.
-- **Gyroscope scale.** Counted turns on a turntable, 10 turns per run, both directions, on all three axes. The axes read 0.8–1.1% high, repeatable to ±0.03%.
-- **Gyro-to-accelerometer alignment.** The gyro sits 0.97° off the accelerometer. Correcting it cut the tilt error on a held-out recording from 1.07° to **0.15°**. The same fit independently re-measured the gyro scale to within 0.06% of the turn tests.
-- **The ±320 g channel** was cross-calibrated against the ±16 g channel from a shake session, and its zero is re-aligned in every recording.
-- **After every rebuild**, a quick six-face check confirms the accelerometer calibration still holds (worst face 3.2 mg).
-- **Every run**, the two seconds standing still measure that day's gyro bias.
+<Table
+  maxWidth="max-w-2xl"
+  columns={[
+    { key: 'm', label: 'Against video, two vault sessions', align: 'left' },
+    { key: 'mean', label: 'Mean error', align: 'right' },
+    { key: 'rms', label: 'RMS error', align: 'right' }
+  ]}
+  rows={[
+    { m: 'Step time (18 steps)', mean: '+0.4%', rms: '3–4%' },
+    { m: 'Time on the ground (23 footsteps)', mean: '−5.6%', rms: '9.9%' },
+    { m: 'Footstep places (5 run-ups)', mean: '—', rms: '2.2–6.1 cm' },
+    { m: 'Step length (10 steps)', mean: '−0.1%', rms: '3.3%' },
+    { m: 'Distance, start mark to takeoff (1 run-up)', mean: '−0.4%', rms: '—' },
+    { m: 'Body speed, start to takeoff (7 run-ups)', mean: '0.00 m/s', rms: '0.12 m/s' },
+    { m: 'Top speed (7 run-ups)', mean: '−0.4%', rms: '1.5%' },
+    { m: 'Speed onto the takeoff foot (7 run-ups)', mean: '−0.01 m/s', rms: '0.08 m/s (about 1%)' }
+  ]}
+  note="Speeds against my hips tracked on the video. The full table, and what it can and can't say, is on the Testing page."
+/>
 
-</Dropdown>
+The two sessions also found two real problems. The right pod's ±16 g accelerometer misreads for a few milliseconds around every hard landing, which on 3 December quietly dropped that foot's last footsteps from four run-ups. And the stride onto the takeoff foot read 0.34–0.58 m/s faster than my hips, because at the plant the foot reaches further ahead of the body. Both are now handled in the measuring, and both are written up on the [Testing](/projects/athletics-tracker/testing) page.
 
-# The App
+Sprint speed has not yet been checked against timing gates, and that is the next test.
 
-After every attempt, each shoe sends its recording to an iPhone app I wrote, over Bluetooth, in about two seconds. A shoe only deletes its copy once the app confirms the file arrived intact, so a run is never lost. The two shoes also sync their clocks by radio, to well under a millisecond.
+The goal for January 2027 is a system ready to record a full season of my training, and to share with teammates.
 
-The app runs the same measuring code as my laptop, so every attempt gets its results at the track: top speed, distance, time, and a graph of speed along the run for each foot.
+---
 
-<figure class="not-prose my-6 mx-auto max-w-xs">
-  <img src="/assets/athletics-tracker/app-attempt.webp" alt="The iPhone app's attempt screen for a pole run, with a graph of speed against distance for both feet" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="924" height="2000" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A pole-vault run-up in the app: top speed, distance and time, and speed along the run for each foot.</figcaption>
-</figure>
+# Contents
 
-<Dropdown title="Bluetooth, clock sync and on-phone measuring">
+The rest of these pages are the technical detail, written for anyone who wants to check the work.
 
-- **Record first, send after.** Streaming live would keep the radio awake at 90–100 mA, which would flatten a 150 mAh cell in about 1.2 hours. Sending a finished run takes about a second of radio time.
-- **Bluetooth LE file transfer.** Each shoe runs a small file service. The measured link speed is 75 KB/s, the iPhone's ceiling. Recordings are packed losslessly 2.3–3.1× smaller before sending.
-- **Nothing is deleted until it's verified.** The app checks that every packet arrived in order, then the fingerprint the shoe sent, then the recording's own fingerprint after unpacking, and it writes the file to storage. Only then may the shoe delete its copy. Files sent by phone were byte-identical to the same files read over USB.
-- **Clock sync between the shoes** uses a direct ESP32 radio link (ESP-NOW) and a two-way timestamp exchange:
+**1. [The Pod](/projects/athletics-tracker/pod)** — The custom board from schematic to closed case: parts, layout, hand assembly, bring-up, the enclosure and the charging dock. Also the October prototypes it replaced.
 
-  $$
-  \theta = \frac{(t_2 - t_1) + (t_3 - t_4)}{2}
-  $$
+**2. [Firmware](/projects/athletics-tracker/firmware)** — How the pods record without being told to, store recordings safely, keep their clocks in step, sleep, and update themselves over Bluetooth.
 
-  Here $t_1$ and $t_4$ are when one shoe sent and received, and $t_2$ and $t_3$ are the other shoe's receive and reply times. The radio delay cancels as long as it's the same in both directions. Syncs before and after each attempt fit both offset and drift. The clocks drift 2–4 parts per million, and four independent ways of computing the shift agree to 0.36 ms.
-- **Python on the phone.** The app embeds a Python runtime and runs the laptop's measuring code unchanged, after it was rewritten to need only NumPy. Results on the phone and the Mac have been identical on every attempt compared.
+**3. [Calibration](/projects/athletics-tracker/calibration)** — How every sensor was characterised before its data was trusted: noise, offset, scale and alignment.
 
-</Dropdown>
+**4. [Measuring Runs](/projects/athletics-tracker/runs)** — The stride-by-stride method that turns raw readings into distance and speed, the body's speed, the foot's path, and how it was validated.
 
-# Results So Far
+**5. [Jumps & Approaches](/projects/athletics-tracker/jumps)** — Jump height and contact time, drop jumps, the 10-5 repeated jump test, and long jump and vault approaches to the takeoff.
 
-| Test | Result |
-|---|---|
-| Jogging a taped 7.02 m hallway, 8 runs per shoe | Within **0.5–0.6%** of the tape on average |
-| Sprint in spikes on an indoor track |
-| Ground contact at full speed |
-| Standing vertical jump & pogo hops |
+**6. [The App](/projects/athletics-tracker/app)** — Collecting recordings without ever losing one, measuring on the phone, the screens, and linking each attempt to its video.
 
-<figure class="not-prose my-6">
-  <img src="/assets/athletics-tracker/sprint-spikes.webp" alt="The 8.89 m/s sprint in spikes, both feet: distance at each planted moment with stride lengths, foot speed returning to zero at every planted moment, and impacts" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="576" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Sprint on an indoor track, both feet. Left: distance from the start at each foot plant. Middle: foot speed, peaking as each foot swings forward and returning to zero at every plant. Right: foot impacts.</figcaption>
-</figure>
+**7. [Testing](/projects/athletics-tracker/testing)** — Every check against a tape, video or sound, the two filmed vault sessions, what hasn't been checked yet, and what's next.
 
-The sprint numbers haven't been checked against timing gates yet. That check is the next big step.
-
-<Dropdown title="How jumps are measured">
-
-Jump height comes from time in the air, not from integrating acceleration. Takeoff and landing are found in each shoe's readings, and for a jump that lands at the same height it took off from:
-
-$$
-h = \frac{g\,t_{\text{air}}^2}{8}
-$$
-
-<figure class="not-prose my-4">
-  <img src="/assets/athletics-tracker/jump-flight.webp" alt="Accelerometer reading through one standing jump on a log scale: the push-off peak, flight shaded, and the landing spike" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="861" />
-  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">One standing jump: takeoff is the last push-off peak, and touchdown is where the reading first climbs steeply.</figcaption>
-</figure>
-
-Against slow-motion video, flight time read 10 ms short and ground contact time 17 ms long. Ground contact time feeds reactive strength (jump height over contact time), the headline number for hops.
-
-</Dropdown>
-
-# What's Next
-
-- **Graded sprints.** Taped runs at every pace in spikes, then ten 60 m sprints to a marked line, before the outdoor track closes for winter.
-- **Timing gates.** Three sessions against borrowed timing gates. The first may be used to tune the calibration; the last two are held back, and their numbers go into the accuracy report.
-- **A custom circuit board.** The hand-wired units will be replaced by a sealed pod of about 8 g, with the high-impact sensor on both feet.
-
-<Dropdown title="The custom board">
-
-- **Processor:** Fanstel BM20M module (Nordic nRF54LM20A), with Bluetooth and 512 KB of RAM: enough for the two-second pre-roll, while DMA streams readings straight to storage.
-- **Sensor:** ST LSM6DSK320X, which has the same ±320 g channel and a gyroscope redesigned against shock (the current LSM6DSV320X fits the same pads).
-- **Also on the board:** an 8 MB flash chip, an nPM1300 charger and regulator with a battery thermistor, an RGB status light, a button, and charging contacts underneath for a dock.
-- **Board:** 18 × 25 mm, six layers, in KiCad 10. The circuit has been checked part by part against the manufacturers' datasheets three times.
-- **Compatibility:** the file format and phone protocol stay the same, so the measuring code and the app need no changes. Before ordering, the chip has to pass six steps on development boards: toolchain, sensor sampling, recording in the current file format, Bluetooth to the app, clock sync, and current draw.
-
-</Dropdown>
+**8. [Build Log](/projects/athletics-tracker/log)** — September to now, in the order it happened.

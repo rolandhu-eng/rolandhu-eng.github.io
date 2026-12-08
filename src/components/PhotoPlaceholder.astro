@@ -1,0 +1,28 @@
+---
+// A dashed box saying which photo or video belongs here. Shown by `astro dev`
+// only: the built site leaves nothing behind, so a page can go live before
+// every photo is in. Replace it with a real <figure> once the shot exists.
+interface Props {
+  /** Width / height of the shot, e.g. "4 / 3", "3 / 4", "16 / 9". */
+  aspect?: string;
+  /** "photo" or "video", shown in the box's label. */
+  kind?: 'photo' | 'video';
+  /** Tailwind width cap for the figure, e.g. "max-w-md". */
+  width?: string;
+}
+const { aspect = '4 / 3', kind = 'photo', width = 'max-w-xl' } = Astro.props;
+const show = import.meta.env.DEV;
+---
+{show && (
+  <figure class={`not-prose my-6 mx-auto ${width}`}>
+    <div
+      class="flex items-center justify-center rounded-lg border-2 border-dashed border-amber-400 dark:border-amber-600 bg-amber-50/70 dark:bg-amber-950/20 p-4 text-center"
+      style={`aspect-ratio: ${aspect}`}
+    >
+      <div class="max-w-sm">
+        <div class="font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1.5">{kind} to add</div>
+        <div class="text-[12px] leading-snug text-amber-900 dark:text-amber-200"><slot /></div>
+      </div>
+    </div>
+  </figure>
+)}

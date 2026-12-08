@@ -19,8 +19,9 @@ const mediaClass = size === 'large' ? 'h-64' : 'aspect-video';
   <div class={`w-full ${mediaClass} bg-slate-100 dark:bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800`}>
     {cover && (isVideo ? (
       <video class="w-full h-full object-cover" autoplay loop muted playsinline aria-label={coverAlt ?? title}>
-        <source src={cover} type="video/webm" />
+        {/* MP4 first: Safari stalls looping VP9 WebM; everything else plays either. */}
         <source src={cover.replace(/\.webm$/, '.mp4')} type="video/mp4" />
+        <source src={cover} type="video/webm" />
       </video>
     ) : (
       <img class="w-full h-full object-cover" src={cover} alt={coverAlt ?? title} loading="lazy" />

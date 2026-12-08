@@ -1,0 +1,109 @@
+---
+title: "Firmware"
+order: 2
+navLabel: "Firmware"
+showHero: false
+description: "How the pods record without being told to, store recordings safely, keep their clocks in step, sleep, and update themselves over Bluetooth."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+import PhotoPlaceholder from '../../../components/PhotoPlaceholder.astro';
+
+The pods have no button and no screen, and nobody presses anything at the track. The firmware has to work out on its own when a run starts and stops, keep every recording safe until the phone has it, stay in step with the other foot, and last through a practice on a 70 mAh cell. It is written in C on Nordic's nRF Connect SDK, which is built on the Zephyr real-time operating system.
+
+# What a Pod Does
+
+1. **Waits for a run,** sampling all the time and always holding the last two to four seconds.
+2. **Records the attempt** straight to flash, with those held seconds in front, so the start is never cut off.
+3. **Offers the recording to the phone** over Bluetooth, and deletes its copy only once the phone confirms it arrived intact.
+4. **Keeps its clock in step** with the other pod by radio.
+5. **Naps** when left still, and **sleeps for real** 20 minutes after it was last used.
+6. **On the dock** it charges, hands over anything left, and accepts firmware updates.
+
+The recording file is byte for byte the format the October units wrote, so the laptop's code and the app read both without knowing which kind of unit made it.
+
+# Recording
+
+The sensor samples at about 1,900 readings a second: three axes of acceleration on two channels (±16 g and ±320 g) and three of rotation. It buffers readings in its own memory and raises an interrupt when a batch is ready. The processor wakes about 47 times a second to collect them. Over minutes of testing, no batch was lost and no bus error occurred.
+
+An attempt starts when the accelerometer spends 40 ms above 12 g within one second, which walking doesn't reach and a running footstrike always does. It ends at the first of these:
+
+- 1.5 s with no running in it, which is the walk back;
+- 3 s of stillness;
+- 20 s after it started;
+- the battery falling below 3.45 V;
+- the flash chip filling up, in which case the recording is saved and says so.
+
+<Dropdown title="Where a recording's time comes from">
+
+Each pod's sensor runs on its own oscillator, so the true sample rate is never exactly the nominal 1,920 Hz: one pod's sensor runs at 1,872 Hz, the other's at 1,905. Each recording therefore carries timing marks for every batch. The measuring code fits a straight line through them, which gives the real rate and the exact moment of the first reading. Readings the sensor dropped go back into the time axis as a gap, and a stride across a gap is not trusted.
+
+**A bug this found:** until 29 November a file was stamped as starting when its first batch was read, but that batch already held about 40 readings, or 21 ms. That made each file's own rate read 0.27–0.45% high on the pods, which goes straight into distance. The October units had the same fault, by 0.2–1.5%. Firmware 1.2.4 stamps the start when the sensor's buffer was last emptied, and the measuring code now times every recording, old or new, from the batch marks. With that fix, the October units' runs to a mark taped 7.72 m away went from 1.6% and 1.1% short to 0.4% and 0.1% short.
+
+</Dropdown>
+
+# Storage
+
+On the October units a run was held in memory and saved at the end. The pod instead streams each attempt to flash while it runs, into space erased between attempts. Recordings live in a ring on the flash chip, oldest first, rather than a file system.
+
+The rule is that **a recording is never lost**: a pod deletes one only once the phone has confirmed it arrived intact and is stored, or when a pod with under 2 MB free needs the space for the next attempt.
+
+<Dropdown title="How the storage was tested">
+
+- **Against a simulated flash chip on the laptop:** 3,000 recordings written and read back, with 150 simulated power cuts at random moments. After every cut, every recording that had been closed read back byte for byte. **All passed.**
+- **The file format:** a recording written the pod's way, packed as the pod packs it, then read by the laptop's reader: the checksums match.
+- **On the pods:** recordings of 220–510 KB written, closed and collected by the phone, with no writer errors.
+
+</Dropdown>
+
+# Two Pods in Step
+
+To measure both feet together, the two recordings must share a clock. Each pod keeps its own time, and over a practice the two drift apart by milliseconds.
+
+- **The pods meet every five minutes** over Bluetooth while both are awake. A Bluetooth link runs on a fixed schedule of radio events, and both radios timestamp each event to the microsecond. Each pod notes its own time at the same eight events, and comparing the two lists gives the offset. Two meetings a few minutes apart also give the drift, so the clock can be corrected between meetings.
+- **One pod starting a recording starts the other.** A pod that begins an attempt says "go" for 0.8 s, and the other, listening briefly every 400 ms, starts its own recording, held seconds included. This catches a hop on one leg or a soft first step that only one foot felt.
+- **Their lights blink together** while they're in step, so I can see at a glance whether they've lost each other.
+
+{/*
+<PhotoPlaceholder aspect="16 / 9" kind="video" width="max-w-xl">
+Both pods side by side on a table, a few seconds of their green lights blinking at the same instant.
+</PhotoPlaceholder>
+*/}
+
+<Dropdown title="How well the clocks agree">
+
+**Tested against something physical:** with the two pods taped together, three sharp taps of 91–314 g appear in both recordings. Lined up using the offset the pods worked out, the peaks agree within **−0.14, +0.26 and −0.29 ms**, under one sample apart.
+
+**The drift, and what fixed it.** On the processors' internal RC oscillators, the pods' clocks drifted apart by 12–62 parts per million, and the rate jumped from one attempt to the next. While asleep the clock ran on a low-power oscillator that nothing calibrates. Firmware 1.2.0 moved both pods onto the board's 32 kHz crystal.
+
+</Dropdown>
+
+# Sleep and Wake
+
+The battery holds 70 mAh, and an awake pod draws a few milliamps, so a pod left on in a bag would be flat in a day. But a pod that falls asleep too eagerly misses the start of a run, because a sprint begins with stillness in the set position.
+
+- **The nap:** after 3 minutes without moving, the pod waits with only the sensor watching. Picking it up wakes it in about 0.2 s, so I never have to think about it between reps.
+- **Sleep for real:** 20 minutes after its last use (an attempt, leaving the dock, or a shake), moving or not, the pod sleeps until it is **shaken**: four hard strokes back and forth within 1.5 s. A quick green-and-blue flicker says it woke. Until 29 November, turning the pod 20° woke it, so a pod carried in a bag never got its three still minutes and stayed awake all day.
+
+{/* AUTHOR: once you've measured it, add the sleep current and how many practices a charge lasts. */}
+
+# Updates and Health
+
+New firmware goes over Bluetooth from the Mac, through a bootloader (MCUboot) that only accepts images signed with my key. **A new version keeps itself only if it starts properly**; otherwise the pod goes back to the old one. Updates are refused off the dock. Sending in 1 KB pieces cut an update from 46 s to 19 s.
+
+Every time it talks to the phone, a pod reports its firmware version, battery, board temperature, whether it's in step with the other pod, why it last restarted, and any faults it has logged. That's how I found the one crash so far, on an old version on 27 November, without opening the case.
+
+<Dropdown title="A steadier battery figure">
+
+The charger chip reads the cell's voltage in steps of 4.9 mV, and on the flat middle of a lithium cell's curve one step is 1–2.5% of charge, so the figure bounced a per cent or two either way. Just off the dock it jumped: a cell that has just been charged reads 20–40 mV high for half an hour or so, and one pod said 54% on the dock and 65% straight after. Firmware 1.2.8 smooths the figure and lets it move only the way the cell can, down off the dock and up on it, correcting itself slowly. That rule then kept a wrong first figure: a pod restarted on the dock could start at 0% and stay there. 1.2.9 shows no figure until it has looked at the dock, and off the dock never lets the figure sit more than 15% below what the voltage says.
+
+</Dropdown>
+
+<Dropdown title="Sizes">
+
+| | Used | Available |
+|---|---|---|
+| Program | 188 KB | 920 KB slot |
+| Bootloader | 43.6 KB | 64 KB |
+| RAM | 394 KB | 511 KB, of which 318 KB is the held seconds and the buffer to the flash writer |
+
+</Dropdown>

@@ -1,0 +1,278 @@
+---
+title: "The Pod"
+order: 1
+navLabel: "The Pod"
+showHero: false
+description: "The custom sensor board from schematic to closed case: parts, layout, hand assembly, bring-up, the enclosure and the charging dock."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+
+Each pod is a six-layer, 18 × 25 mm circuit board with a 70 mAh cell, screwed into a 3D-printed case that clips onto the laces. It replaced the hand-wired units I built in September and October. This page goes in the order it was built: the first units and what they taught me, the board's design, assembly at home, bring-up, the case, and the dock.
+
+<figure class="not-prose my-8 max-w-lg mx-auto">
+  <img src="/assets/athletics-tracker/pod-pair.webp" alt="On a cutting mat, left to right: the white lace clip on its side with a black grip pad inside, a pod from underneath showing two contact windows and four screws, a pod from the top, and a US quarter for scale" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1382" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The lace clip, a pod from underneath with its charging-contact windows, and a pod from the top, with a quarter for scale.</figcaption>
+</figure>
+
+# The First Units
+
+The September units were a Seeed XIAO ESP32-S3 board, a motion sensor on a small adapter board and a 150 mAh battery, wired together by hand in a printed box with handles the laces pass through. Each weighed under 20 g. The two feet carried different sensors on purpose. The takeoff foot's ST LSM6DSV320X has a second accelerometer channel that reads to ±320 g, so even the hardest foot strikes register in full. The other foot's ST ISM330DHCX tops out at ±16 g, which showed how much a cheaper sensor loses.
+
+<div class="not-prose grid grid-cols-1 md:grid-cols-[0.82fr_1.385fr] gap-4 my-8">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/unit-inside.webp" alt="A shoe unit with its lid open: the XIAO ESP32-S3 board, battery and wiring inside the printed box, with the flat antenna stuck inside the lid" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1834" height="2000" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Inside an October unit: the XIAO board on top of the sensor, the battery beside it, and the antenna in the lid.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/spike-side.webp" alt="Side view of a track spike with the shoe unit laced on top of the laces near the toe" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1444" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">An October unit laced onto a spike.</figcaption>
+  </figure>
+</div>
+
+They did their job: almost all of the measuring method was developed on them. They also showed what a board would have to fix.
+
+- **Hand-soldered wires break.** The left unit's interrupt wire, which tells the processor the sensor has data ready, opened under the knock of footstrikes on 4 and 6 October. Recordings came back with gaps, and no software could fix that.
+- **A ±16 g sensor isn't enough on a track.** In spikes the right unit's accelerometer maxed out on every landing. On the left, the ±320 g channel caught the real peak.
+- **Two different sensors means two sets of errors** to calibrate and understand.
+
+<Dropdown title="Why the takeoff foot had a ±320 g channel">
+
+<figure class="not-prose my-4">
+  <img src="/assets/athletics-tracker/impact-16g-vs-320g.webp" alt="One hard foot impact recorded by both accelerometer channels: the ±320 g channel shows a true peak of 132 g while the ±16 g channel saturates at 27.8 g" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1233" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">On one hard landing, the ±320 g channel reads the true 132 g peak, while the ±16 g channel saturates on all three axes and reports 27.8 g, losing 79% of the peak.</figcaption>
+</figure>
+
+| | Takeoff foot | Other foot |
+|---|---|---|
+| Sensor | ST LSM6DSV320X | ST ISM330DHCX |
+| Accelerometer | ±16 g, plus a second ±320 g channel | ±16 g |
+| Gyroscope | ±4,000 °/s | ±4,000 °/s |
+| Sample rate | about 1,950 Hz | about 1,726 Hz |
+| Boxed weight | 19.7 g | 19.1 g |
+
+**Why ±4,000 °/s:** a published sprint foot-tracking study found the foot turns at up to about 2,400 °/s, and a saturated gyro reads low, which looks exactly like a scale error.
+
+</Dropdown>
+
+# Board Design
+
+I chose to design a whole sealed pod rather than a carrier for the XIAO, because that was the only option that removed every hand-soldered wire and put the high-impact sensor on both feet. Before drawing anything I set six pass-or-fail steps on a Seeed XIAO nRF54LM20A development board: build the toolchain, sample a sensor without losing readings, record an attempt in the existing file format, send it to the existing app over Bluetooth, keep two clocks in step, and measure the current. Keeping the file format and the phone protocol unchanged meant the measuring code and the app needed no changes, and the old and new units could be compared on the same runs.
+
+<div class="not-prose grid grid-cols-1 md:grid-cols-[1fr_1.2fr] gap-6 my-8 items-start">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/pod-routed-inner.webp" alt="The routed pod board in KiCad, 18 by 25 mm: the radio module's grid of pads at the top with its antenna area overhanging the edge, the sensor at the left, the charger at the bottom right, inner-layer tracks in cyan" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1474" height="1768" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The production board in KiCad: top copper in red, inner-layer tracks in cyan. The radio module's grid of pads fills the top, its antenna overhangs the edge, the sensor is at the left and the charger is the large square at the bottom right.</figcaption>
+  </figure>
+<div class="text-[14px] leading-relaxed">
+
+**What's on it:**
+
+- **Processor and radio:** a Fanstel BM20M module, built around Nordic's nRF54LM20A, with Bluetooth and 512 KB of RAM. That is enough to hold the two seconds before a run while the rest streams to storage.
+- **Motion sensor:** ST LSM6DSK320X: ±16 g and ±320 g accelerometer channels, and a ±4,000 °/s gyroscope redesigned to cope with shock.
+- **Storage:** a 4 MB flash chip that holds recordings until the phone has them. An 8 MB chip fits the same pads once it's back in stock.
+- **Power:** a Nordic nPM1304 charger and 3.3 V regulator, with a thermistor to watch the cell's temperature.
+- **An RGB status light** and **gold charging contacts** underneath, for the dock.
+
+</div>
+</div>
+
+<Dropdown title="How the circuit was checked before ordering">
+
+- **Three part-by-part reviews against the datasheets** (15, 15 and 16 October), each one changing something: capacitor voltage ratings that would have seen the dock's 5 V, a regulator coil that would have saturated, parts with no stock.
+- **The board shrank to 18 × 25 mm** on 16 October, and the drawing was redrawn so each part's capacitors and resistors sit on wires straight off the pins they serve.
+- **Changes in early November:** the charger changed from the nPM1300 to the nPM1304, which was in stock. A capacitor was added. The button was removed after an independent review, since the dock can wake the pod.
+- **Routing, 7–9 November,** by hand. A review of the finished copper found every net in one piece and the keep-outs respected. It also changed four things: the dock's 5 V pad cleared of vias, the static-protection diode put first in the spike's path, 0.5 mm of clearance round every mounting hole on every copper layer, and a supply track moved so the ground plane under the charger is unbroken.
+- **Final checks:** zero unconnected nets, zero copper errors, zero electrical rule errors.
+- **The factory's production files** were checked layer by layer against my design before I approved them: no shorts, no opens, all 115 vias filled.
+
+</Dropdown>
+
+<figure class="not-prose my-8 mx-auto max-w-2xl">
+  <video poster="/assets/athletics-tracker/pod-routing-timelapse-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="960" height="602">
+    <source src="/assets/athletics-tracker/pod-routing-timelapse.webm" type="video/webm" />
+  </video>
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Routing the board by hand over two days, 7–8 November, sped up about 100 times.</figcaption>
+</figure>
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 gap-4 my-8">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/pod-routed-top.webp" alt="The routed pod board's top copper layer in KiCad, mostly a red copper pour with the parts' pads and vias" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1474" height="1764" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Top copper: the parts' pads, short tracks between them, and copper poured everywhere else.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/pod-routed-bottom.webp" alt="The routed pod board from the bottom in KiCad, showing the bottom-side parts and the two large round charging contacts" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1482" height="1784" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The bottom side, with the two round pads the dock's spring pins charge through.</figcaption>
+  </figure>
+</div>
+
+<Dropdown title="Order settings">
+
+- Six layers, 1.6 mm thick, 1 oz outer and 0.5 oz inner copper.
+- **Epoxy-filled and capped vias.** Vias sit inside the charger's pads and centre pad, so they have to be filled flat or solder drains into them.
+- A stencil for the top side, for solder paste.
+- Bare boards only: I assembled them myself.
+- About \$26 of chips and parts per board, mostly the radio module and the sensor.
+
+</Dropdown>
+
+# Assembly
+
+I assembled both boards at home: solder paste through a stencil, parts placed by hand with tweezers, and the top side reflowed on a hot plate with a thermocouple taped to the board. The parts arrived without moisture-barrier bags, so the moisture-sensitive chips were baked before reflow.
+
+<div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-bare-front.webp" alt="The bare pod board, top side, with its grid of module pads and the empty pads for the other chips" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="540" height="580" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A bare board, top side.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-bare-back.webp" alt="The bare pod board, bottom side, with the rhu v0 label and the two round charging pads" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="552" height="604" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The bottom side, with the two round charging pads.</figcaption></figure>
+</div>
+
+<figure class="not-prose my-6 mx-auto max-w-lg">
+  <img src="/assets/athletics-tracker/asm-stencil.webp" alt="The black solder-paste stencil held up to the light, with the openings for the top-side pads glowing through" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1843" height="1267" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The top-side stencil, held up to the light.</figcaption>
+</figure>
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
+  <figure class="m-0">
+    <video poster="/assets/athletics-tracker/asm-squeegee-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="720" height="720">
+      <source src="/assets/athletics-tracker/asm-squeegee.webm" type="video/webm" />
+    </video>
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Paste onto the stencil, spread with a card, and the stencil lifted off. 9× speed.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <video poster="/assets/athletics-tracker/asm-placing-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="720" height="720">
+      <source src="/assets/athletics-tracker/asm-placing.webm" type="video/webm" />
+    </video>
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Placing the parts with tweezers. 8× speed.</figcaption>
+  </figure>
+</div>
+
+<div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-pasted.webp" alt="The pod board sitting in a printed holder with grey solder paste on every top-side pad" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="549" height="610" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Paste printed through the stencil.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-placed.webp" alt="The same board with the radio module, sensor, charger and small parts placed on the wet paste" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="536" height="702" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Parts placed, before reflow. The paste is still grey.</figcaption></figure>
+</div>
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-[3fr_4fr] gap-3 my-6 mx-auto max-w-2xl">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/asm-hotplate.webp" alt="A board sitting on the hot plate's aluminium top, the plate's temperature display reading 80, and the paste's reflow profile card on the bench in front" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1080" height="1800" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The setup: the board on the hot plate, with the paste's profile card beside it.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <video poster="/assets/athletics-tracker/asm-reflow-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="720" height="900">
+      <source src="/assets/athletics-tracker/asm-reflow.webm" type="video/webm" />
+    </video>
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">At real speed: the paste melts, and the parts shift as it flows.</figcaption>
+  </figure>
+</div>
+
+<figure class="not-prose my-6 mx-auto max-w-md">
+  <img src="/assets/athletics-tracker/asm-reflow-card.webp" alt="A printed card titled Recommended Reflow Profiles, showing the temperature-versus-time curve for SMD291AX Sn63/Pb37 paste" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1502" height="919" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The profile card that came with the paste.</figcaption>
+</figure>
+
+<Dropdown title="Reflow profile and what was watched for">
+
+- **Paste:** Sn63/Pb37 leaded paste, which melts at 183 °C and is forgiving to hand-reflow. Never the low-temperature bismuth pastes, which make brittle joints.
+- **Profile:** a soak at about 155 °C for 60–90 s to dry the flux and warm the board evenly, then up to about 225 °C until the paste turns shiny, plus 20–30 s, then cooled on the plate.
+- **Hands off:** the sensor and the module were never nudged once the paste was wet. A sensor that settles crooked keeps that tilt for good.
+- **Seen:** bubbles in the printed paste on some of the sensor's and module's pads before reflow. Both boards work, so the joints made, but there was no X-ray to confirm them.
+- **The bottom side,** 16 parts, was soldered with an iron afterwards.
+
+</Dropdown>
+
+<figure class="not-prose my-6 mx-auto max-w-xs">
+  <video poster="/assets/athletics-tracker/asm-soldering-back-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="600" height="600">
+    <source src="/assets/athletics-tracker/asm-soldering-back.webm" type="video/webm" />
+  </video>
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Soldering the bottom side with an iron (first time with 0402 parts) (don't worry I got the last capacitor on).</figcaption>
+</figure>
+
+<div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-done-front.webp" alt="The finished pod board, top side, with the radio module, sensor, charger and flash chip soldered" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="518" height="641" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The finished board, top side.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-done-back.webp" alt="The finished pod board, bottom side, with its small parts and the two tinned charging pads" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1565" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The bottom side.</figcaption></figure>
+</div>
+
+Close up, through a laser pointer's lens held over the phone's camera:
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-3 gap-3 my-6">
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-macro-1.webp" alt="Macro photo of a chip's soldered pins and the small parts beside it" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1500" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A chip's pins and the parts beside it.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-macro-2.webp" alt="Macro photo of the capacitors at the board's edge next to the charger chip" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1500" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Capacitors beside the charger.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/asm-macro-3.webp" alt="Macro photo of the flash chip and the small parts around it" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1500" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The flash chip.</figcaption></figure>
+</div>
+
+# Bring-Up
+
+The first power-up, with a bench supply on the battery pads and no cell, drew 0.45 mA and the 3.3 V rail read 3.3 V: no shorts. The processor is programmed through three test pads, using a Raspberry Pi Pico 2 W running as a debug probe. Then each chip was asked for its ID: the sensor answered `0x75`, the flash chip `ba 40 16`, and the charger's three lights came on in turn.
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-[1.8fr_1fr] gap-3 my-6 items-end">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/asm-programming.webp" alt="The pod board on a cutting mat with wires soldered to its pads running to a Raspberry Pi Pico, and red and black clip leads on its power pads" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1485" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The first bring-up: wires from the board to the Pico debug probe, and clip leads from the bench supply.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <video poster="/assets/athletics-tracker/asm-first-light-poster.webp" controls playsinline preload="metadata" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" width="720" height="960">
+      <source src="/assets/athletics-tracker/asm-first-light.webm" type="video/webm" />
+    </video>
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">First light, 24 November. Finally learned how to blink an LED!</figcaption>
+  </figure>
+</div>
+
+Two faults showed up the same day.
+
+- **The pod restarted every ten seconds.** The charger chip has its own watchdog timer, which cuts the power if the processor stops checking in. It was firing although the firmware fed it every ten seconds. I turned the charger's watchdog off, and the processor's own watchdog still catches a hang. Why it fired is still not known.
+- **After its first time on the dock, the pod never recorded again.** The thread that streams a recording to flash took its "go" signal from a call that, in Zephyr, wakes a waiting thread with an error. Every time the pod went back to waiting for a run, the writer opened an empty file and waited on it forever. Fixed by clearing the signal without waking the writer, and making the writer check why it woke.
+
+After the first day the pod didn't need the wires again. It keeps its own printout in memory and sends it over Bluetooth when asked, and takes firmware updates the same way. The Pico is kept for rescues only. The second pod went from bare board to working in one afternoon on 25 November, and that evening the two pods synced their clocks to each other for the first time.
+
+# Enclosure
+
+The case went through three designs in Fusion. The first test put the cell beside the board in a two-part shell. The second stacked the cell on the module: half the footprint, but 3.3 mm taller and with the cell 3 mm from the antenna. I rejected it, because on a shoe a flatter pod matters more than a smaller one, and because I wanted the board screwed down, not glued.
+
+The third design is the one I kept: **21.5 × 44.5 × 7.85 mm**, 12.55 mm tall with the lace clip.
+
+- **Four M2 screws** from underneath pass through the board's four mounting holes and clamp bottom shell, board and top shell together. The two near the antenna are **nylon**, to keep metal out of its clearance.
+- **The cell is taped flat** to the floor inside a raised rim, with nothing pressing on it.
+- **Windows** over the gold charging contacts, and a light pipe over the status light.
+- **A snap-on lace clip** catches grooves at the nose and tail of the case, so a pod comes off the shoe without unlacing.
+- About 60 named parameters drive the model, so wall thickness, cell size or lace gap can change and everything rebuilds.
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-[1fr_2.2fr] gap-4 my-6 items-start">
+  <figure class="m-0"><img src="/assets/athletics-tracker/cad-pod-exploded.webp" alt="Exploded view of the pod in Fusion: from top to bottom the top shell, the cell, the circuit board, the bottom shell and the lace clip" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="752" height="1600" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Exploded, top to bottom: top shell, cell, board, bottom shell, lace clip.</figcaption></figure>
+  <div class="grid gap-4">
+    <figure class="m-0"><img src="/assets/athletics-tracker/cad-pod-section-long.webp" alt="Lengthwise section of the pod in its clip: the cell at one end, the board beside it held between the two shells, and the clip wrapping underneath" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1600" height="482" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Cut lengthwise: the cell beside the board, both clamped between the shells, and the clip underneath.</figcaption></figure>
+    <div class="grid grid-cols-2 gap-4">
+      <figure class="m-0"><img src="/assets/athletics-tracker/cad-pod-section-cell.webp" alt="Cross-section through the cell, showing it inside its raised rim in the bottom shell" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1600" height="869" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Across the cell.</figcaption></figure>
+      <figure class="m-0"><img src="/assets/athletics-tracker/cad-pod-section-board.webp" alt="Cross-section through the board, showing the parts on both sides and the clearance to each shell" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1600" height="892" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Across the board and its chips.</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-[1.85fr_1fr] gap-3 my-6">
+  <figure class="m-0"><img src="/assets/athletics-tracker/pod-side.webp" alt="A closed pod seated in its lace clip, seen side on and held between two fingers over a cutting mat" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1834" height="1318" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Side on in its clip: 7.85 mm thick, 12.55 mm with the clip.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/pod-back.webp" alt="The underside of a closed pod on a cutting mat, with an L label for the left foot" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1301" height="1735" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The underside of the left pod.</figcaption></figure>
+</div>
+
+
+<figure class="not-prose my-6 mx-auto max-w-xs">
+  <img src="/assets/athletics-tracker/pod-open.webp" alt="A pod with its top shell off: the green circuit board with its radio module screwed into the white bottom shell, and the 70 mAh cell taped flat below it" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1440" height="2000" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A pod with its top shell off: the board screwed into the bottom shell, and the 70 mAh cell taped flat beside it.</figcaption>
+</figure>
+
+{/* AUTHOR: weigh a closed pod (with and without the clip) and add it here and to the overview's chips. */}
+
+# The Dock
+
+The pods charge on a printed dock: spring pins in the dock press against the gold contacts under each pod. The charger fills the cell at 35 mA to 4.20 V. On the dock a pod also hands over any recordings it still holds, stays connected, and accepts firmware updates. Updates are refused off the dock, so a pod can't be bricked mid-practice.
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-[1fr_2.2fr] gap-4 my-6 items-start">
+  <figure class="m-0"><img src="/assets/athletics-tracker/cad-dock-exploded.webp" alt="Exploded view of the dock in Fusion, top to bottom: the pod, the two spring pins, the dock's top shell, the USB-C breakout board, and the base plate with the block that holds the pins" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1148" height="1570" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Exploded, top to bottom: pod, spring pins, top shell, USB-C board, base plate.</figcaption></figure>
+  <div class="grid gap-4">
+    <figure class="m-0"><img src="/assets/athletics-tracker/cad-dock-section-long.webp" alt="Lengthwise section of the dock with a pod seated: the USB-C board at one end of the base and a spring pin rising through the top shell to the pod" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1600" height="503" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Cut lengthwise, with a pod seated: the USB-C board at one end, a spring pin in the middle.</figcaption></figure>
+    <figure class="m-0"><img src="/assets/athletics-tracker/cad-dock-section-pins.webp" alt="Cross-section through both spring pins, showing them rising through the dock and the pod's bottom shell to the underside of the board" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1600" height="730" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Across the spring pins: they reach up through the pod's floor to the gold discs under the board.</figcaption></figure>
+  </div>
+</div>
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-3 gap-3 my-6">
+  <figure class="m-0"><img src="/assets/athletics-tracker/dock-empty.webp" alt="The empty black printed dock with a USB cable plugged in, two spring pins standing up in its floor" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1900" height="1900" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The empty dock and its two spring pins.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/dock-pod.webp" alt="A white pod seated in the black dock, a red light showing through its top" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1900" height="1900" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A pod on the dock.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/dock-underside.webp" alt="The underside of the dock: a small USB-C breakout board screwed on, with red wires running up through a hole to the pins" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1900" height="1900" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">Underneath: a USB-C breakout board wired up to the pins.</figcaption></figure>
+</div>
+
+{/* AUTHOR: a sentence on how the dock is built (printed, which spring pins, how the pod locates on it) once you've settled it. */}

@@ -1,0 +1,131 @@
+---
+title: "Testing"
+order: 7
+navLabel: "Testing"
+showHero: false
+description: "Every check against a tape, a video or a sound, the two filmed vault sessions in December, what hasn't been checked yet, the open problems, and what's next."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+import PhotoPlaceholder from '../../../components/PhotoPlaceholder.astro';
+import Table from '../../../components/Table.astro';
+
+A tracker is only worth what it has been checked against. The tracker's own consistency, like two feet agreeing with each other, isn't enough: on 2 October both feet agreed to 11 ms on a jump and were both 18 cm low. So every number here was compared with something outside the tracker. This page lists every check so far, then what hasn't been checked.
+
+# Checks So Far
+
+| What | Checked against | Result |
+|---|---|---|
+| Jogging a 7.02 m hallway, 8 runs per shoe (October units) | Tape | Within **0.5–0.6%** on average |
+| Hallway runs never looked at during development | Tape | 7.08 m and 7.01 m against 7.02 m |
+| Runs to a mark 7.72 m away (October units) | Tape | **0.4%** and **0.1%** short |
+| A vault run-up, start mark to takeoff (pods) | The runway's marks | 15.55 m against about 15.62 m, **−0.4%** |
+| Footstep places in five vault run-ups (pods) | Video | **2.2–6.1 cm** rms |
+| Top speed in seven vault run-ups (pods) | My hips on video | **1.5%** rms (0.11 m/s) |
+| Speed onto the takeoff foot, seven vault run-ups (pods) | My hips on video | **0.08 m/s** rms |
+| Standing vertical jump | Slow-motion video | **63.2 cm** against 63.5 cm |
+| Run-ups with the gyroscope's own heading instead of a straight line (pods) | The straight-line result | 0.05% shorter on average over ten run-ups |
+| Legs modelled from the feet, one side-on clip (laptop only) | Apple Vision's body pose | Knees within about **10 cm**; hips 6–13 cm high |
+| Drop jump flight time | Slow-motion video | 0.688 / 0.680 s against 0.68 / 0.69 s |
+| Hop contact time (October units) | Slow-motion video | 17 ms long |
+| Drop jump contact time, in sneakers | Slow-motion video | About 70 ms long (see below) |
+| Run-up contact time, in spikes (pods) | Video | 10 ms short on average (see below) |
+| The two pods' shared clock | Sharp taps felt by both pods | Within **0.3 ms** |
+| A linked video's timing | The sound of each landing | Within 30 ms |
+| Error bars | Every reference they weren't sized on | **38 of 38** inside their 95% bars |
+| Measuring on the phone | The same code on the Mac | Identical on every attempt compared |
+| Storage on the pod | 3,000 recordings and 150 simulated power cuts | Every closed recording read back byte for byte |
+| **Sprint speed** | **Timing gates** | **Not yet** |
+
+# The Two Vault Sessions
+
+On 1 and 3 December I wore the pods for two pole vault practices in spikes, on an indoor runway: short approaches with a pole, a pole run and two run-throughs. Ten attempts were filmed, hand-held at 60 frames a second from the side of the runway, turning to follow me. Seven of the clips were close enough to read. Every figure the videos could give was set beside what the pods measured from the same recordings.
+
+## How Far Off
+
+Error is the pods' figure less the video's. The mean says whether the pods read high or low on average; the rms (root mean square) is the typical size of a single miss, either way. Percentages are of the video's value.
+
+<Table
+  maxWidth="max-w-3xl"
+  columns={[
+    { key: 'm', label: 'Figure', align: 'left' },
+    { key: 'n', label: 'Checked on', align: 'left' },
+    { key: 'mean', label: 'Mean error', align: 'right' },
+    { key: 'rms', label: 'RMS error', align: 'right' }
+  ]}
+  rows={[
+    { m: 'Toe-off time', n: '4 footsteps, 1 Dec', mean: 'within a frame', rms: '< 17 ms' },
+    { m: 'Landing time', n: '24 footsteps, 1 Dec', mean: '+4 to +11 ms late', rms: '1–2 frames' },
+    { m: 'Step time, landing to landing', n: '18 steps, 1 Dec', mean: '+1 ms (0.4%)', rms: '8–9 ms (3–4%)' },
+    { m: 'Time in the air between steps', n: '18 steps, 1 Dec', mean: '−1 to −9 ms', rms: '9–12 ms (sd)' },
+    { m: 'Time on the ground', n: '23 footsteps, 1 Dec', mean: '−10 ms (−5.6%)', rms: '16 ms (9.9%)', groupStart: true },
+    { m: '… on the takeoff footstep', n: '3 run-ups, 1 Dec', mean: '−24 to −32 ms (−14 to −19%)', rms: '—' },
+    { m: 'Footstep places along the runway', n: '5 run-ups, 47 footsteps', mean: '—', rms: '2.2–6.1 cm per run-up', groupStart: true },
+    { m: 'Step length', n: '10 steps, 1 Dec attempt 13', mean: '−0.2 cm (−0.1%)', rms: '4.6 cm (3.3%)' },
+    { m: 'Distance, start mark to takeoff', n: '1 run-up, 1 Dec attempt 13', mean: '−0.07 m (−0.4%)', rms: '—' },
+    { m: 'Body speed, start to takeoff', n: '7 run-ups', mean: '0.00 m/s', rms: '0.12 m/s', groupStart: true },
+    { m: 'Body speed off the start', n: '7 run-ups', mean: '—', rms: '0.23 m/s' },
+    { m: 'Top speed', n: '7 run-ups', mean: '−0.03 m/s (−0.4%)', rms: '0.11 m/s (1.5%, worst +2.6%)', highlight: true },
+    { m: 'Speed onto the takeoff foot, the foot\'s own stride', n: '7 run-ups', mean: '+0.45 m/s (+6%)', rms: '0.46 m/s', muted: true },
+    { m: 'Speed onto the takeoff foot, from the body path', n: '7 run-ups', mean: '−0.01 m/s', rms: '0.08 m/s (about 1%)', highlight: true }
+  ]}
+  note="Speeds are against my hips, tracked frame by frame on the video, and come from the measuring as of 6 December (codes 37 to 39), with 3 December's hips placed again at their corrected clocks. Timing and footstep places are from 4 December's check (code 32). The muted row is what the takeoff speed read before the body path."
+/>
+
+**What these numbers can and can't say.**
+
+- **The overall length was checked once.** Only 1 December's attempt 13 had the runway's foot-apart dashes in view, and that is the one distance check: 15.55 m against about 15.62 m, where the marks themselves are good to about ±0.2 m. From the 61 ft start mark that puts the takeoff 9.99 ft from the box; I saw it just under 10 ft. On the other clips nothing of known length was on the floor, so the camera was scaled to the pods. Those clips check the shape of a run-up (where each footstep falls against the others, how the speed builds), not its length. A taped distance on the runway, filmed, would settle it.
+- **Speeds are against my hips, not the truth.** The hips over one step are good to about ±0.1 m/s, so the 0.12 m/s for the body speed is partly the video's own error.
+- **One athlete, two sessions, seven run-ups at 6.5–7.6 m/s.** Not sprints, not long jump, and nobody else.
+
+<Dropdown title="Timing, footstep by footstep">
+
+Every footstep of attempts 5 and 6 was read frame by frame, and footsteps 7 to 10 of attempt 13. The touchdown falls between the last frame with the shoe in the air and the first with it on the floor; the toe-off between the last with the toe down and the first with it clear.
+
+- **Toe-off** is a clean event for the pods: within a frame every time.
+- **Touchdown** comes 4–11 ms after the video's on average. The pods time a landing by its impact, which peaks a moment after the heel first touches.
+- **So time on the ground reads short,** by 10 ms on average and most at the takeoff, where the foot lands heel first and the impact builds more slowly. In sneakers on drop jumps it read 70 ms long instead, so the cause is different on soft and hard landings. Slow-motion video at 240 frames a second, 4 ms apart, would measure the lag closely enough to correct it.
+- **Step time and time in the air** are within a millisecond or two on average: both run landing to landing or toe-off to landing, so the lag cancels.
+
+3 December's clips were filmed from across the track, where I'm about 150 pixels tall and blurred, so contact couldn't be read from them.
+
+</Dropdown>
+
+<Dropdown title="What the videos changed">
+
+The first check, on 1 December, found the start wrong by up to 1.8 s, the step back counted as a step forward, the landing mat counted as part of the run-up, and the steps alternating long and short by up to 0.37 m. Measured again after the fixes, on the same recordings:
+
+| | Before | After |
+|---|---|---|
+| The run's clock, against the push off the back foot | up to 1.8 s out | within a frame |
+| Footsteps to the takeoff, attempt 13 | 13 | 10, as filmed |
+| Distance to the takeoff, attempt 13 | 32.29 m, into the pit | 15.55 m from the start mark |
+| Footstep places, attempt 13 | 18.7 cm rms | 6.1 cm rms |
+| Top speed against the hips, attempts 5, 6, 13 | +0.06, +0.08, +0.24 m/s | −0.10, −0.05, −0.13 m/s |
+
+On 3 December the phone's results had only 6, 7, 7 and 8 footsteps on the four filmed run-ups: the right foot's last ones were missing. The video showed every one of them, at the frame the pods' landings predicted. With the right pod's fault handled (below), all 8, 10, 10 and 10 footsteps are back, trusted, and placed within 1–7 cm of where the video puts them.
+
+</Dropdown>
+
+# Not Yet Checked
+
+- **Sprint speed and splits against timing gates.** The method has been validated on taped runs and filmed vault run-ups up to 7.6 m/s, but not against an independent timer at full speed over a full sprint. This is the most important test left.
+- **The overall length of a run-up, more than once.** One filmed run-up had marks on the floor.
+- **Full approaches and long jump approaches.** The vault sessions were short approaches; long jump has only been tried on pop-ups.
+- **The new pods on sprints.** The pods have recorded jumps, hops, pop-ups and vault run-ups; their first full sprints are this preseason.
+
+# Open Problems
+
+- **The right pod's ±16 g channel misreads around every hard landing,** for about 15 ms, on one axis, in every session since the pod was built. The ±320 g channel now stands in over that span, and it costs nothing measurable, but a swap test (the pods changed between shoes) would confirm it follows the pod and not the foot. [More](/projects/athletics-tracker/calibration#a-fault-in-one-sensor).
+- **Contact time reads about 10 ms short on run-ups in spikes,** and 24–32 ms short on the takeoff, while on drop jumps in sneakers it read about 70 ms long. It needs slow-motion video, or a force plate.
+- **The speed at the instant the takeoff foot lands** isn't given: over the last step alone the body's path is out by 0.14 m/s (rms, up to 0.30), twice its error over the whole stride. The speed over the stride onto the takeoff foot is good to about 0.08 m/s. Where I actually lose speed, while the takeoff foot is down, nothing places the body at all.
+- **The error bars aren't in the headline numbers yet.** The entry speed's 95% bar, ±0.28–0.31 m/s, is about twice the spread seen on video (0.08 m/s rms), so "within the tracker's error" would hide real changes between sessions. The top speed's, ±0.23–0.31 m/s, is about right. Seven run-ups are too few to narrow them with confidence.
+- **Why the charger's watchdog restarted the first pod** every ten seconds is still not known. It's switched off, and the processor's own watchdog covers a hang.
+- **Battery life** while asleep hasn't been measured, only estimated.
+
+# What's Next
+
+1. **The swap test:** the pods changed between feet for a session.
+2. **Graded sprints in spikes on the new pods:** taped runs at every pace, then sprints to a marked line, filmed with a scale on the floor.
+3. **Timing gates.** Three sessions against borrowed gates. The first may be used to tune the calibration; the last two are held back, and their numbers go into the accuracy report untouched.
+4. **Full approaches** in long jump and vault practice, against the gates where possible, and filmed in slow motion for contact time.
+5. **January 2027:** a system ready to record a full season of my training, and to share with teammates.

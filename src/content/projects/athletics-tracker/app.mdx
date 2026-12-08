@@ -1,0 +1,81 @@
+---
+title: "The App"
+order: 6
+navLabel: "The App"
+showHero: false
+description: "The iPhone app: collecting recordings without ever losing one, running the measuring code on the phone, the screens, and linking each attempt to its video."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+
+At the track, between attempts, I have a phone and a few seconds. The app, written in SwiftUI, answers four questions: did it catch that one, is anything wrong, are the pods all right, and what was it? A few seconds after I stop running, the attempt appears with its result, and a sheet asks what it was, already filled in with the last attempt's label so that a repeat is one tap.
+
+<div class="not-prose grid grid-cols-2 gap-4 my-8 max-w-xl mx-auto">
+  <figure class="m-0"><img src="/assets/athletics-tracker/app-session.webp" alt="The app's Session screen: both pods with their battery levels, a pole vault session, the latest attempt (a 5 step at 7.25 m/s entry speed, marked Good and best of the session), and the session's bests below" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="924" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The Session screen: the pods, the latest attempt large, and the session's bests.</figcaption></figure>
+  <figure class="m-0"><img src="/assets/athletics-tracker/app-attempt-summary.webp" alt="The sheet for attempt 6, labelled 5 step: entry speed 7.25 m/s, top speed 7.25 m/s and takeoff 10.7 ft from the box, a Good trust line, and the Summary tab with its 10 m split and the speed graph's controls" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="924" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">An attempt's result, already labelled as the last one was, on its Summary tab.</figcaption></figure>
+</div>
+
+# Collecting
+
+After every attempt, each pod sends its recording to the phone over Bluetooth in a second or two. Streaming live would keep the radio on the whole time and flatten the battery; sending a finished run takes about a second of radio time. Recordings are packed losslessly, 2.3–3.1 times smaller, before they're sent.
+
+**Nothing is deleted until it's verified.** The app checks that every packet arrived in order, then the fingerprint the pod sent, then the recording's own fingerprint after unpacking, and writes the file to storage and to iCloud Drive. Only then may the pod delete its copy. A recording that fails its fingerprint is fetched again, and if it fails again it is kept, marked as damaged, and never deleted from the pod. Files sent by phone were byte-identical to the same files read over USB.
+
+The app also shows each pod's health: battery, whether it's on the charger, whether the two pods are in step, its firmware version, and any faults it has logged. Settings such as which foot a pod is on reach an awake pod straight away.
+
+# Measuring on the Phone
+
+The app runs the same measuring code as my laptop, unchanged. It carries a Python runtime and NumPy, the only scientific library with an iPhone build. The four SciPy functions the code used were rewritten in plain NumPy and checked against SciPy on the Mac.
+
+<Dropdown title="How the phone and the laptop are held to the same answer">
+
+- **Results are deterministic:** the same recordings, labels and code give the same result file, byte for byte. Numbers are rounded to seven places, which absorbs the last-digit differences between the phone's and the Mac's maths libraries, and the keys are always in the same order.
+- **A self-test** of 27 attempts ships inside the app, with their expected results. The phone and the Mac must reproduce them exactly.
+- **Every change that could alter a result raises a version number,** and the phone measures every attempt again when it changes. On 29 November a fix went in under the old number, and the phone kept showing the old results. That's how I learned the rule matters.
+- **Each attempt is measured in the background,** a few seconds each, so after an update the phone works through the old sessions by itself.
+
+</Dropdown>
+
+# The Screens
+
+- **Session:** the latest attempt large at the top, every attempt below with a small picture of its footsteps, how near each is to the day's best, and anything wrong said in words.
+- **An attempt's result:** the headline number (a sprint's top speed, a vault's entry speed), the trust line and any warning always in sight, then four tabs. *Summary* has the splits as one table with each 10 m's speed as a bar, the speed graph, and how it compares to my best. *Steps* has step length, step rate and a rhythm strip of ground and air for every footstep. *Graphs* has every graph against time and distance. *Details* has every figure and the reasoning behind it.
+- **Trust in a word:** Good, Check, or Not counted. A result marked poorly trusted is still shown, greyed, but never counts as a best.
+- **Progress:** each test over the sessions, with the usual range, and whether a change is bigger than the tracker's own error, so a better day isn't mistaken for noise.
+- **Approaches** for long jump and vault: makes against fouls, the start mark I ran from and so where I took off, and for the vault the pole and grip, with the pole picked from a saved list and the grip offered as last time's. [More on approaches](/projects/athletics-tracker/jumps#approaches).
+- **The rhythm graph** carries each footstep's time on the ground and in the air on its bars, in milliseconds. Tapping a bar picks that footstep and shows when and where it landed, and its stride's length and speed.
+- **Labels and Progress, one event at a time.** "Full approach" is offered in both pole vault and long jump, and renaming it in one used to rename it in the other. Labels now belong to an event, and Progress tracks the same label in two events as two tests.
+- **Pairs of shoes,** named and switched between sessions, each keeping its pods' heights. Each session also finds its own height for each pod, since the pods come off after every session, or takes one typed in.
+- **The foot's path in 3D:** both shoes through the run-up with their tilt, on a runway with its distance marks, the start mark and the box, played at any speed with a camera that follows. [More on the foot's path](/projects/athletics-tracker/runs#the-foots-path).
+- **Each pod's battery over time,** like iOS's battery screen: the last 24 hours, 7 days or 30 days, how fast it drains off the dock, the hours left at that rate, and what each of its last five sessions used.
+
+<Dropdown title="How the screens were reviewed">
+
+On 28 November I reviewed every screen against about 30 similar apps for sprint timing, jump testing and running, and against Apple's design guidelines, with a separate reviewer using the Mac build at an iPhone's width on real sessions. Some of what changed:
+
+- **"Best" had four different rules** in four places: one screen counted poorly trusted results, another left out a label done only once, and a standing vertical could have two bests. Now there's one rule everywhere.
+- **The run's first screen led with "Distance 60.82 m, Time 14.31 s"**, which included the slow-down and walk back. It now leads with top speed, where it was reached, and the time at 30 m.
+- **A row gave the recording's length**, which read as the time of the run. It's gone.
+- **Controls sat under the floating tab bar** in select mode.
+
+The next day a sprint's result, one scroll of three and a half screens, became the four tabs: its Summary is about a third of the old length.
+
+</Dropdown>
+
+# Video
+
+Each attempt can be linked to a video in Photos. The app offers the videos filmed during the attempt, matched by time, so one tap links it. Only the link is kept, not a copy.
+
+Watching it, the video fills the width of the phone, with the result's graphs underneath, and the graph's reading line follows the video. Turned sideways, the video takes the left 60% and the graphs sit beside it. It plays at 1×, ½×, ¼× and ⅛×, with frame steps. Swiping changes graph: speed along the run, time on the ground, step length, foot speed, landings. Dragging on the graph moves the video. A jump gets a strip of its takeoffs and landings.
+
+The video plays as edited in Photos, with its crop, trim and slow motion, and its time is mapped back onto the original's so it still lines up with the pods. A trimmed video's trim start isn't given by Photos at all: the app reads it from the edit Photos keeps beside the video, a format Apple doesn't document. In the app it can be pinched to 8× and cropped, and the crop is kept with the link, so a tall crop of a sideways clip fills more of the phone.
+
+<figure class="not-prose my-8 mx-auto max-w-xs">
+  <img src="/assets/athletics-tracker/app-video.webp" alt="The app's video screen: a linked video of a pole vault run-up in the fieldhouse, the playback bar with frame steps and 1×, ½×, ¼× and ⅛× speeds, and the step-rate graph below with its reading line at the video's time" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="924" height="2000" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A linked video of a vault run-up, with the step-rate graph underneath and its line at the video's time.</figcaption>
+</figure>
+
+<Dropdown title="Lining a video up with the pods">
+
+Photos dates a video only to the whole second, so the app offers "This frame is…" (a landing, a takeoff, a mark) and ±0.1 s and ±1 s nudges to line it up. I checked two videos by the sound of the landings: the eleven landings of a 10-5 each have a thud in the video's sound within 30 ms of where the pods put them, and lining it up by eye was right to two or three frames.
+
+</Dropdown>

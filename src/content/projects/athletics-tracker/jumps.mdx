@@ -1,0 +1,95 @@
+---
+title: "Jumps & Approaches"
+order: 5
+navLabel: "Jumps & Approaches"
+showHero: false
+description: "Jump height and contact time, drop jumps, the 10-5 repeated jump test, and what the pods measure in a long jump or vault approach."
+---
+import Dropdown from '../../../components/Dropdown.astro';
+import PhotoPlaceholder from '../../../components/PhotoPlaceholder.astro';
+
+Sprinting is only part of what a jumper trains. Jumps, hops and the approach are the numbers that matter for pole vault and long jump. Each attempt carries a label (a run, a standing vertical, drop jumps, a 10-5, a pop-up, an approach), and the label decides how it's measured.
+
+# Jump Height
+
+Jump height comes from time in the air, not from integrating acceleration. Takeoff and landing are found in each shoe's readings, and for a jump that lands at the same height it took off from:
+
+$$
+h = \frac{g\,t_{\text{air}}^2}{8}
+$$
+
+Both feet time every jump independently, and their flights agree within a few milliseconds. A jump where the feet landed noticeably apart is marked as only partly trusted.
+
+<figure class="not-prose my-6">
+  <img src="/assets/athletics-tracker/jump-vertical.webp" alt="Both feet through a 69.3 cm standing vertical: acceleration on a log scale with the countermovement, push-off and landing spikes, turn rate below, and the 752 ms flight shaded" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2000" height="1474" />
+  <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A standing vertical on 1 December, both feet on one clock. The spike half a second before takeoff is the countermovement. Takeoff is the last push-off peak, and touchdown is where the reading first climbs steeply.</figcaption>
+</figure>
+
+**My best standing vertical, 27.3 in (69.3 cm).** The two feet were in the air for 756 and 748 ms, which on their own read 70.0 and 68.5 cm, and they landed 7 ms apart. Pushing off reads 40 g and 35 g, and landing 189 g and 202 g, five times harder. In the air the reading falls to a few g once the ankle's snap straight at takeoff has died away, about 0.15 s in.
+
+Against video, an earlier filmed standing jump read **63.2 cm** on the pods and 63.5 cm on the video.
+
+<Dropdown title="Three mistakes the jumps found">
+
+- **A ceiling on flight worth 18 cm (2 October).** The first jump detector called the foot airborne only once the reading stayed under 2.5 g. A slow-motion video timed one jump's flight at 0.720 s; the shoes said 609 and 620 ms, 18 cm low, and the two feet agreed with each other, so the error was invisible without the video. At takeoff the ankle snaps straight at about 2,400 °/s and then has to stop within 40 ms, which puts about 8 g on a sensor 10 cm from the ankle, with the foot already in the air. Adding up the motion confirmed it: the laces rise 26 cm in the 90 ms after the real takeoff, which a foot on the floor can't do.
+- **A standing vertical read half (27 November).** On the new pods, a jump read 30.5 cm. Before jumping I'd dipped, and that dip's knock was taken for a landing, so the 0.49 s on the floor before the real takeoff was timed as flight. Two new rules fixed it: a foot standing still is never in the air, and a "landing" just before a takeoff with no flight between is a push-off. The same jump now reads 61.5 cm, against 62 cm for a similar jump on 2 October.
+- **A whip mistaken for a takeoff.** In one drop jump, the right foot's whip in the air, 150 ms after a 51 g push-off, passed for the takeoff. A push-off with one 2.5 times stronger just before it is now taken as that one's whip.
+
+</Dropdown>
+
+# Contact Time and Reactive Strength
+
+For hops and drop jumps the headline is **reactive strength**: how high you jump for how long you were on the ground. It's given two ways: jump height over contact time, in m/s, and flight time over contact time. Short contacts and high jumps mean a springy, stiff ankle, which is what a takeoff needs.
+
+**Drop jumps.** Stepping off a box and jumping straight up from the landing. The drop's landing has no push-off before it, so at first no contact was measured. Now the drop's landing gets its own row, with contact time and reactive strength, and the fall itself is left out.
+
+<Dropdown title="Drop jumps against video">
+
+On the last of six drop jumps one evening, against slow-motion video read to 0.01 s:
+
+| | Video | Pods |
+|---|---|---|
+| Flight | 0.68 / 0.69 s | 0.688 / 0.680 s |
+| Height | 57 cm | 57 cm |
+| Contact | 0.25 / 0.27 s | 0.323 / 0.327 s |
+
+Flight and height agree. Contact reads about 70 ms longer on the pods. The pods time contact from a 162–166 g impact, while on video the foot only looks down 47–81 ms later. I put that down to the cushioning in the sneakers and how hard it is to see on video when a foot is down, and left contact time as it is for now. Height is the number that matters most here.
+
+</Dropdown>
+
+# The 10-5 Test
+
+The 10-5 repeated jump test is eleven jumps in a row: ten rebounds, as stiff and as high as possible. The score is the mean reactive strength of the best five of the first ten. Where five or more rebounds were timed by both feet, only those count, because a best-of picks the highest values, and one foot's reading is the likelier to be high by mistake.
+
+My first two, at home in sneakers: **2.82** and **2.84** by flight time over contact, with contacts of 193 and 196 ms and heights of 36.3 and 37.6 cm.
+
+# Approaches
+
+An approach is a long jump's or vault's run-up to its takeoff. It's measured as a run, only up to its takeoff, and then:
+
+- **Entry speed:** the body's speed over the stride onto the takeoff foot, from the body's path ([why not the foot's own stride](/projects/athletics-tracker/runs#the-bodys-speed)). Against my hips on video it is within 0.08 m/s. It is a vault's headline number. On the seven filmed run-ups my hips hardly slowed before the plant, so the entry speed was also the top speed on four. The speed is lost while the takeoff foot is down, about 0.45 m/s in 0.13–0.15 s, which the shoes can't see.
+- **Speed kept:** entry speed against the approach's top speed, good to about ±3%. The app says one of three things: still gaining, kept all of it, or how much was lost coming in.
+- **Step rate:** steps per second over the last four steps, against the four before. "Rising" or "falling" is only said past 0.1 steps a second, since each rate is good to about ±0.05.
+- **Step by step:** every step's time from the start to the takeoff. Across a session it shows which steps vary most from attempt to attempt. One step's time is good to about ±5 ms.
+- **Takeoff contact,** and the number of steps, against the steps I meant to take.
+
+In the app, each attempt can be marked with how it went, a make or a foul. The session screen then compares them: for example, "the fouls came in 0.56 m/s slower than your fair jumps, with a last step 19 ms quicker." For vault, each attempt also records the pole and grip, so the approach can be compared across poles.
+
+<Dropdown title="What the pods can't measure">
+
+- **Speed at toe-off.** The foot is planted at takeoff, so a foot sensor sees the stride onto the board, not the body leaving it. The result says so.
+- **A long jump's height.** It lands about half a metre lower than it took off, so the flight-time formula reads about 40% high. The app gives only an upward speed at takeoff, from an assumed landing height, as a trend.
+- **A vault's vertical speed,** for the same reason.
+
+</Dropdown>
+
+## Finding a Vault's Takeoff
+
+A long jump's takeoff is found like any jump's: a flight of 0.3–1 s ended by a hard landing. A vault has neither. I'm off the ground for 1.3–2.3 s and come down on a soft mat. So on the first vault session every attempt was measured as a run with the strides on the mat counted in: attempt 13 read 32.29 m in 7.15 s. A vault's takeoff now comes from its footsteps: the last one before no foot comes down for 0.8 s, once I'm running. Since 5 December one foot's footsteps are enough on their own, in case the other foot's are lost. The run-up is then measured again on its recordings cut just after the takeoff, so nothing after it is in the distance, time, steps or graphs. Attempt 13 now takes off 15.55 m from the start mark, in 2.70 s and 10 steps, as filmed.
+
+
+## Where I Took Off
+
+The pods can't see the box, so on their own they can't say where I took off, only how far I ran. But I always start from a mark. Typed into the app (61 ft, or 18.6 m, in whichever unit the runway uses), the takeoff's distance from the box is the start mark less the run from my front foot to the takeoff foot's last landing. On attempt 13, from 61 ft, it gives 9.99 ft, where I saw the takeoff just under 10 ft. Until 6 December it said 9.7 ft: my front shoe rocks back onto its heel before I go, and the run was counted from there ([more](/projects/athletics-tracker/runs#what-a-run-reports)). It is good to about 0.5% of the run, ±8 cm, if the pods' height on the shoe is right: on 3 December the left pod sat 5.4 cm high instead of 4.2, and measured with the old height the takeoffs read 5–16 cm too far from the box. Each session now finds its own height.
+
+**What hasn't been tested yet:** full approaches, and long jump approaches. Short vault approaches have been tested on two sessions against video ([the results](/projects/athletics-tracker/testing#the-two-vault-sessions)). The rest of the approach measures were first tried on pop-ups, short run-ups into a jump off one foot. Full approaches in spikes, against timing gates, are next.
