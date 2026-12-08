@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { getVisibleProjects } from '../data/projects';
 
-const [primaryProject, ...secondaryProjects] = await getVisibleProjects();
+const projects = await getVisibleProjects();
 ---
 
 <Layout title="Projects | Roland Hu" description="Roland Hu - Project Archive">
@@ -14,11 +14,9 @@ const [primaryProject, ...secondaryProjects] = await getVisibleProjects();
     </div>
   </section>
 
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-grow space-y-10">
-    {primaryProject && <ProjectCard project={primaryProject} size="large" />}
-
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-grow">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      {secondaryProjects.map((project) => (
+      {projects.map((project) => (
         <ProjectCard project={project} />
       ))}
     </div>
