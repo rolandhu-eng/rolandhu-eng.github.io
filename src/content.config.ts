@@ -31,6 +31,8 @@ const projectsCollection = defineCollection({
     heroVideo: z.string().optional(),
     /** Still frame for `heroVideo`: shown before it plays, and instead of it for reduced motion. */
     heroPoster: z.string().optional(),
+    /** Screen-reader description of `heroVideo`. */
+    heroVideoAlt: z.string().optional(),
     /** A short muted loop (.webm, with an .mp4 of the same name beside it) for the large
      *  project card only, in place of `cover` there. The project page hero is unaffected. */
     cardVideo: z.string().optional(),

@@ -1,6 +1,6 @@
 ---
 title: "Veloce"
-description: "Shoe mounted sensors I designed and built to track sprint and jump metrics continuously and accurately, with no lasers, timing gates, or other external references."
+description: "Shoe-mounted sensors I designed and built to measure sprint and jump approaches with no lasers, timing gates, or other external references. Early checks against video put vault entry speed within about 1%."
 dateRange: "Sep 2026 - Present"
 tags: ["PCB Design", "C/C++", "Python", "Swift", "Sensor Fusion"]
 cover: "/assets/athletics-tracker/hero-vault.webm"
@@ -9,6 +9,7 @@ isVideo: true
 ogImage: "/assets/athletics-tracker/spike-pod.webp"
 heroVideo: "/assets/athletics-tracker/hero-vault.webm"
 heroPoster: "/assets/athletics-tracker/hero-vault-poster.webp"
+heroVideoAlt: "Veloce: a pole vault slowed down, with the pods' speed drawn over it"
 sidebarTitle: "Contents"
 showHero: true
 statusLabel: "Preseason Testing"
@@ -20,14 +21,14 @@ import Table from '../../components/Table.astro';
 
 Veloce is a pair of sensors, one laced onto each of my spikes, that measures how I run down the runway in pole vault, sprints and long jump: speed at every step, stride length, split times, how long each foot is on the ground, and how high I jump. Nothing is set up around the track. There are no timing gates, cones, cameras or GPS. A few seconds after each attempt, the result is on my phone.
 
+I'm a pole vaulter and a long jumper, and the approach decides the jump. Speed at takeoff is one of the most important metrics that determine vault height and long jump distance (including vertical speed) and the rhythm of the last few strides matter greatly. A coach judges that by eye. The measuring systems that do it properly need gates, radar or cameras set up along the runway. I wanted something I could wear at every practice, that measured every attempt without anyone having to set anything up.
+
+{/* AUTHOR: put the "why" above in your own words: the moment you wanted this, what you can't see in your own approach, what a coach told you. The idea is in the Aeolus log on 4 August 2026; you could link it: /projects/aeolus/log#august-2026 */}
+
 <div class="not-prose grid grid-cols-2 gap-3 my-6 mx-auto max-w-xl">
   <figure class="m-0"><img src="/assets/athletics-tracker/clip-on-shoe.webp" alt="A white 3D-printed clip laced under the laces of a track spike, with no pod in it" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1175" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The clip stays laced into the spike.</figcaption></figure>
   <figure class="m-0"><img src="/assets/athletics-tracker/pod-on-shoe.webp" alt="A pod snapped into the clip on top of the laces, its green status light on" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="1173" height="2000" /><figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The pod snaps in, and comes off without unlacing.</figcaption></figure>
 </div>
-
-I'm a pole vaulter and a long jumper, and the approach decides the jump. Speed at takeoff is one of the most important metrics that determine vault height and long jump distance (including vertical speed) and the rhythm of the last few strides matter greatly. A coach judges that by eye. The measuring systems that do it properly need gates, radar or cameras set up along the runway. I wanted something I could wear at every practice, that measured every attempt without anyone having to set anything up.
-
-{/* AUTHOR: put the "why" above in your own words: the moment you wanted this, what you can't see in your own approach, what a coach told you. The idea is in the Aeolus log on 4 August 2026; you could link it: /projects/aeolus/log#august-2026 */}
 
 I designed and built every part of it: the circuit board, which I laid out, routed and soldered at home; the firmware on the sensors; the method that turns raw motion into distance and speed; and the iPhone app that collects and measures every attempt at the track.
 
@@ -38,6 +39,27 @@ I designed and built every part of it: the circuit board, which I laid out, rout
   <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">6-layer custom board</span>
   <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">About $26 of parts per board</span>
   <span class="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">Sep 2026 – present</span>
+</div>
+
+---
+
+# The Core Issue
+
+An early test sensor sitting perfectly still on a desk "travelled" over a kilometre in 17 seconds. Each pod contains a motion sensor that measures acceleration and rotation. In principle, adding up acceleration gives speed, and adding up speed gives distance. In practice every tiny error gets added up too. Gravity has to be subtracted out, so an error in orientation of less than a tenth of a degree quickly ruins the speed and position.
+
+This is the core problem of navigation, one that rockets, robots, aircraft and anything else that must know where it is has to solve. One answer is to fuse in an outside reference, like GPS. Another is a sensor so precise it doesn't need one, like the hundred-thousand-dollar optical IMUs on military submarines.
+
+My pods get neither: a \$5 sensor small enough to mount on a foot, no outside reference, and a target of the accuracy of laser timing. I couldn't find a product for track and field that does this. My fix comes from running itself. **A planted foot stops moving for a split second on every step.** That moment is a known zero, so the error can be wiped clean each time the foot lands, and every stride is measured on its own, from one footstep to the next. That is why the sensors go on the feet and not the hips or wrists: it turns one long measurement that drifts without limit into many short ones that each check themselves. This is the short version; [the full method](/projects/athletics-tracker/runs) handles much more.
+
+<div class="not-prose grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/drift-plain.webp" alt="Two graphs against time for a vault run-up, both feet, with no resets: distance climbs to 23 m on the right foot and only 11 m on the left, where the runway's marks put the takeoff at about 15.62 m, and foot speed never returns to zero at the landings, reaching 17 m/s on a planted foot" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A five-step vault run-up on 1 December, its recordings simply added up with no resets: by the takeoff the right foot says 23 m and the left 11 m, and a planted foot is "moving" at up to 17 m/s.</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/assets/athletics-tracker/drift-measured.webp" alt="The same run-up through the full measuring: each footstep's place climbing steadily to 15.55 m, against about 15.62 m on the runway's marks, and each foot's speed falling to zero at every landing" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
+    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The same run-up through the full measuring. The foot's speed is reset to zero at every landing, and the takeoff footstep lands 15.55 m from the start mark, where the runway's marks put it at about 15.62 m.</figcaption>
+  </figure>
 </div>
 
 ---
@@ -78,27 +100,6 @@ These come from one athlete: seven filmed run-ups at 6.7–7.3 m/s, one taped ru
 For a sprint it gives top speed and where I reached it, every 10 m split, and each step's length and time on the ground. For a vault or long jump approach it gives the speed coming into the takeoff, whether I kept my speed to the board or box, how the rhythm of the last steps changed, and, from the start mark I ran from, how far from the box I took off. For jumps it gives height, ground contact time and reactive strength, the measure of how springy a jump off the ground is. Every distance and speed comes with its own error bar.
 
 A published study that checked foot sensors against video at sprint speed used lab sensors costing around \$1,500 each. Each of my pod boards has about \$26 of parts on it.
-
----
-
-# The Core Issue
-
-Each pod contains a motion sensor that measures acceleration and rotation. In principle, adding up acceleration gives speed, and adding up speed gives distance. In practice every tiny error gets added up too. The gravitational acceleration must be subtracted out, so an error in orientation of less than a tenth of a degree quickly ruins the velocity and position. An early test sensor sitting perfectly still on a desk "travelled" over a kilometre in 17 seconds. 
-
-This non-trivial issue is the core of position estimation, an issue rockets, robots, aircraft, and anything that must know where it is must solve. One solution is fusing external measurements, like using GPS. Another solution is making the sensor so precise that external references aren't needed, like the hundred thousand dollar optical IMUs on military submarines.
-
-However, my pods must use a \$5 sensor small enough to mount on a foot and work without external references, and be as accurate as laser timing---which is why when I started working on this, no one has developed a product like this for track and field. My fix comes from running itself. **A planted foot stops moving for a split second on every step.** That moment is a known zero, so the error can be wiped clean each time the foot lands, and every stride is measured on its own, from one footstep to the next. That is why the sensors go on the feet and not the hips or wrists: it turns one long measurement that drifts without limit into many short ones that each check themselves. This is a short introduction; the [real solution is a lot more nuanced and complex](athletics-tracker/runs) than this.
-
-<div class="not-prose grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
-  <figure class="m-0">
-    <img src="/assets/athletics-tracker/drift-plain.webp" alt="Two graphs against time for a vault run-up, both feet, with no resets: distance climbs to 23 m on the right foot and only 11 m on the left, where the runway's marks put the takeoff at about 15.62 m, and foot speed never returns to zero at the landings, reaching 17 m/s on a planted foot" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
-    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">A five-step vault run-up on 1 December, its recordings simply added up with no resets: by the takeoff the right foot says 23 m and the left 11 m, and a planted foot is "moving" at up to 17 m/s.</figcaption>
-  </figure>
-  <figure class="m-0">
-    <img src="/assets/athletics-tracker/drift-measured.webp" alt="The same run-up through the full measuring: each footstep's place climbing steadily to 15.55 m, against about 15.62 m on the runway's marks, and each foot's speed falling to zero at every landing" class="w-full rounded-lg border border-slate-200 dark:border-slate-800" loading="lazy" decoding="async" width="2160" height="1920" />
-    <figcaption class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 text-center">The same run-up through the full measuring. The foot's speed is reset to zero at every landing, and the takeoff footstep lands 15.55 m from the start mark, where the runway's marks put it at about 15.62 m.</figcaption>
-  </figure>
-</div>
 
 ---
 
@@ -148,7 +149,7 @@ So I designed one board that fixes all three: no wires to break, the high-impact
 
 # Where It Stands
 
-The pods are in use at preseason training. On 1 and 3 December I wore them for two pole vault sessions in spikes, mostly short approaches with a pole, and filmed ten of the run-ups from the side. Against the video, the pods time each landing and toe-off to within a frame or two (17 ms a frame), place each footstep to within 2–6 cm, and give my top speed to about 0.1 m/s of my hips' speed tracked frame by frame. On the one run-up with marks on the floor, the distance from my start mark to the takeoff came out 15.55 m, where the runway's marks say about 15.62 m, give or take 0.2 m.
+The pods are in use at preseason training. On 1 and 3 December I wore them for two pole vault sessions in spikes, mostly short approaches with a pole, and filmed ten of the run-ups from the side. Every measurement against that video:
 
 <Table
   maxWidth="max-w-2xl"

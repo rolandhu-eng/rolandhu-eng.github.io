@@ -41,6 +41,8 @@ interface Props {
   /** Muted loop framed on the right of the hero (.webm, with an .mp4 beside it). */
   heroVideo?: string;
   heroPoster?: string;
+  /** Screen-reader description of heroVideo. */
+  heroVideoAlt?: string;
   isVideo?: boolean;
   /** Social/link-preview image for this page. */
   ogImage?: string;
@@ -76,6 +78,7 @@ const {
   heroCutout,
   heroVideo,
   heroPoster,
+  heroVideoAlt,
   isVideo = false,
   ogImage,
   heroPosition = 'center',
@@ -176,7 +179,7 @@ const currentIndex = flatPages.findIndex((p) => p.id === activePageId);
         </div>
         {heroVideo && (
           <div class="relative">
-            <video data-hero-video class="block w-full aspect-[1080/760] rounded-xl ring-1 ring-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] bg-slate-900" autoplay loop muted playsinline preload="auto" poster={heroPoster} aria-label={`${title}: a pole vault slowed down, with the pods' speed drawn over it`}>
+            <video data-hero-video class="block w-full aspect-[1080/760] rounded-xl ring-1 ring-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] bg-slate-900" autoplay loop muted playsinline preload="auto" poster={heroPoster} aria-label={heroVideoAlt ?? `${title} project`}>
               {/* MP4 first: Safari stalls looping VP9 WebM; everything else plays either. */}
               <source src={heroVideo.replace(/\.webm$/, '.mp4')} type="video/mp4" />
               <source src={heroVideo} type="video/webm" />

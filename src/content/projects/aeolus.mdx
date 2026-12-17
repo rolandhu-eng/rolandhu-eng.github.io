@@ -80,6 +80,30 @@ In September 2026 it flew a 30 m flight entirely on its own: launch, climb, hove
 
 ---
 
+# How I Work
+
+Measure first, predict, then check the prediction against flight. Three places where that mattered:
+
+<div class="not-prose grid grid-cols-1 lg:grid-cols-3 gap-4 my-8">
+  <a href="/projects/aeolus/control#deriving-the-gains" class="block no-underline rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Calculated, not guessed</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">Gains from measurements</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">Flight controllers are usually tuned by trial and error, which here risks a crash on every try. I measured how hard the vehicle is to rotate by hanging it from two strings and timing the swing, measured each vane's turning force, and calculated the controller settings from that. On a tether, roll responded almost exactly as the model predicted.</div>
+  </a>
+  <a href="/projects/aeolus/avionics#magnetic-interference" class="block no-underline rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">A prediction that failed</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">The compass that wasn't swamped</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">I calculated that the 30 A motor wiring would drown the compass in a field as strong as the Earth's. The measurement showed almost none. The wiring doubles back into a small loop rather than running as one long wire; redoing the estimate that way gave a field twenty times smaller, matching the data.</div>
+  </a>
+  <a href="/projects/aeolus/testing#the-unwinding-bug" class="block no-underline rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 hover:border-blue-400 transition-colors">
+    <div class="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Saying what isn't proven</div>
+    <div class="mt-1 font-semibold text-slate-900 dark:text-white">A fix, honestly labelled</div>
+    <div class="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-400">A 463°/s spin near the ground was traced, one 5 ms control step at a time, to a sign flip in the attitude math. The fix passes a replay of the recorded flight, but no flight has yet spun fast enough to trigger it, so it is still untested in the case it exists for.</div>
+  </a>
+</div>
+
+---
+
 # How It Steers
 
 At hover, airspeed is zero. Fins need airflow to generate a restoring moment, so below a few meters per second they do nothing at all. That is why I also included vanes in the exhaust. The angle of both the external fins and the internal vanes can be steered, enabling active control. This system generates a control moment from two sources:
